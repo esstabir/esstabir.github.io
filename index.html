@@ -537,6 +537,12 @@
     localStorage.removeItem('esstabir_student');
     localStorage.removeItem('esstabir_admin');
     appState.student = null;
+    appState.isAdmin = false;
+    updateNavUI();
+    showSection('home');
+    showToast("تم تسجيل الخروج بنجاح");
+  }
+
   // دالة موحدة وآمنة للاتصال بسيرفر Google Apps Script دون قيود CORS
   async function callApi(payload) {
     const url = `${API_URL}?action=${encodeURIComponent(payload.action)}&payload=${encodeURIComponent(JSON.stringify(payload))}`;
