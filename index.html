@@ -1,427 +1,1049 @@
-// ==========================================
-// Esstabir LMS Backend API - Final Version
-// ==========================================
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اصْطَبِرْ | Esstabir — منصة التدبر وبناء الوعي</title>
+  
+  <!-- خطوط الهوية المعتمدة: Amiri للعناوين والروحانية، Readex Pro للنصوص العصرية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- مكتبة Tailwind CSS للتنسيق السريع والاحترافي -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { DEFAULT: '#0D2638', light: '#153850', dark: '#081824' },
+            gold: { DEFAULT: '#DFBC7E', light: '#EAD3A8', dark: '#C49F5E' },
+            rosegold: '#C7937E',
+            ivory: '#F9F6F0'
+          },
+          fontFamily: {
+            amiri: ['Amiri', 'serif'],
+            sans: ['Readex Pro', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
 
-const ADMIN_EMAIL = "esstabir@gmail.com";
-const ADMIN_PASS = "Esstabir@2026";
+  <style>
+    body {
+      background-color: #F9F6F0;
+      color: #0D2638;
+      font-family: 'Readex Pro', sans-serif;
+    }
+    .font-amiri { font-family: 'Amiri', serif; }
+    .gold-gradient { background: linear-gradient(135deg, #DFBC7E 0%, #C7937E 100%); }
+    .navy-gradient { background: linear-gradient(135deg, #0D2638 0%, #153850 100%); }
+    
+    /* مؤشر التحميل */
+    .loader {
+      border: 3px solid #EAD3A8;
+      border-top: 3px solid #0D2638;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
 
-/**
- * دالة تهيئة أعمدة قاعدة البيانات تلقائياً في Google Sheets
- * تُشغل يدوياً لمرة واحدة عند التأسيس
- */
-function setupDatabase() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const schemas = {
-    "Courses": [
-      "course_id", "title", "category", "description", 
-      "total_hours", "sessions_count", "session_duration", 
-      "outcomes", "status", "created_at"
-    ],
-    "Sessions": [
-      "session_id", "course_id", "session_number", "title", 
-      "content", "date_time", "duration_minutes", "meeting_link", "status"
-    ],
-    "Students": [
-      "student_id", "full_name", "email", "phone", 
-      "password", "created_at"
-    ],
-    "Enrollments": [
-      "enrollment_id", "student_id", "course_id", "enrolled_at", 
-      "attended_sessions", "attendance_rate", "certificate_issued", "certificate_code"
-    ]
+    /* تنسيقات الطباعة للشهادة المعتمدة (PDF) */
+    @media print {
+      body * { visibility: hidden; }
+      #certificatePrintArea, #certificatePrintArea * { visibility: visible; }
+      #certificatePrintArea {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 9999;
+        background: #F9F6F0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-gold selection:text-navy">
+
+<script>
+  // =========================================================================
+  // رابط السيرفر الخلفي المربوط بقاعدة بيانات Google Sheets لمنصة اصْطَبِرْ
+  // =========================================================================
+  const API_URL = "https://script.google.com/macros/s/AKfycbx7rH9-wVnSi1lJQuD1HyOFJtBzMqIw_czP9AYOfGPNmfVv4d0YWvwAY28DQETdZEPM6g/exec";
+</script>
+
+<!-- ================= الشريط العلوي (Navbar) ================= -->
+<header class="navy-gradient text-ivory shadow-lg sticky top-0 z-40 border-b border-gold/25">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <!-- الشعار وهوية البراند -->
+    <div onclick="showSection('home')" class="cursor-pointer flex items-center gap-3.5 group">
+      <div class="w-12 h-12 rounded-full border-2 border-gold flex items-center justify-center bg-navy-dark shadow-inner group-hover:scale-105 transition">
+        <span class="font-amiri text-gold text-2xl font-bold">اصْ</span>
+      </div>
+      <div>
+        <h1 class="font-amiri text-2xl sm:text-3xl font-bold text-gold tracking-wide leading-none">
+          اصْطَبِرْ <span class="text-sm font-sans font-light text-ivory/80">| Esstabir</span>
+        </h1>
+        <p class="text-[11px] text-gold-light tracking-widest mt-1">تَدَبُّرْ . أَثَرٌ . تَزْكِيَةْ</p>
+      </div>
+    </div>
+
+    <!-- أزرار التنقل -->
+    <nav class="flex items-center gap-2 sm:gap-3 text-sm">
+      <button onclick="showSection('home')" class="px-3.5 py-2 rounded-xl hover:bg-navy-light transition text-ivory font-medium">
+        الرئيسية والكورسات
+      </button>
+      <button id="navStudentBtn" onclick="handleStudentNav()" class="px-4 py-2 rounded-xl bg-gold text-navy font-bold hover:bg-gold-light transition shadow">
+        بوابة الطالب
+      </button>
+      <button id="navAdminBtn" onclick="handleAdminNav()" class="px-3.5 py-2 rounded-xl border border-gold/40 text-gold hover:bg-gold/10 transition text-xs font-medium">
+        الإدارة
+      </button>
+      <button id="navLogoutBtn" onclick="logoutAll()" class="hidden px-3 py-2 rounded-xl bg-red-900/70 text-red-100 hover:bg-red-800 transition text-xs">
+        خروج
+      </button>
+    </nav>
+  </div>
+</header>
+
+<!-- شاشة التحميل والإشعارات المنبثقة -->
+<div id="globalLoader" class="hidden fixed inset-0 bg-navy/65 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-ivory gap-3">
+  <div class="loader"></div>
+  <p class="text-sm text-gold-light font-medium">جاري الاتصال بمنصة اصْطَبِرْ...</p>
+</div>
+<div id="toastBox" class="fixed bottom-5 left-5 z-50 hidden max-w-sm px-5 py-3.5 rounded-xl shadow-2xl text-sm font-medium transition-all"></div>
+
+<!-- ================= المحتوى الرئيسي ================= -->
+<main class="flex-grow">
+
+  <!-- 1. الصفحة الرئيسية واستعراض الكورسات (Home & Catalog) -->
+  <section id="sec-home" class="page-section">
+    <!-- القسم الترحيبي (Hero Section) -->
+    <div class="navy-gradient text-ivory py-16 sm:py-24 px-4 border-b-4 border-gold relative overflow-hidden">
+      <div class="max-w-4xl mx-auto text-center relative z-10">
+        <span class="inline-block px-4 py-1.5 rounded-full bg-gold/15 border border-gold/30 text-gold text-xs mb-5 tracking-wide">
+          بورتال اصْطَبِرْ التعليمي التفاعلي
+        </span>
+        <h2 class="font-amiri text-3xl sm:text-5xl text-gold font-bold leading-relaxed mb-5">
+          وَإِنْ أَمَاتُوا زَهْرَةً فِي جَوْفِكَ، فَبُسْتَانُكَ مَا زَالَ حَيًّا
+        </h2>
+        <p class="text-ivory/85 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-9 font-light">
+          مساحة آمنة وممنهجة لتدبر القرآن الكريم، وبناء الوعي المتزن، وتربية الطفل الرباني عبر برامج تدريبية تفاعلية متكاملة من التسجيل وحتى استلام الشهادة.
+        </p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="#coursesList" class="px-8 py-3.5 rounded-xl gold-gradient text-navy font-bold shadow-lg hover:opacity-95 transition">
+            استكشف البرامج والكورسات
+          </a>
+          <button onclick="handleStudentNav()" class="px-8 py-3.5 rounded-xl border border-gold text-gold font-medium hover:bg-gold/10 transition">
+            دخول الطالب / إنشاء حساب
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- قائمة الكورسات المتاحة -->
+    <div id="coursesList" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10 border-b border-navy/10 pb-4">
+        <div>
+          <h3 class="font-amiri text-3xl sm:text-4xl font-bold text-navy">البرامج والكورسات المتاحة</h3>
+          <p class="text-sm text-navy/70 mt-1.5">اختر البرنامج المناسب واستعرض خطة السيشنز المترابطة والمخرجات قبل التسجيل</p>
+        </div>
+        <button onclick="loadInitialData()" class="mt-3 sm:mt-0 text-xs px-3.5 py-2 rounded-lg bg-white border border-navy/15 text-navy hover:bg-navy hover:text-gold transition">
+          ↻ تحديث القائمة
+        </button>
+      </div>
+
+      <div id="coursesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- يتم تعبئة الكورسات ديناميكياً من Google Sheets -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. نافذة تفاصيل الكورس والسيشنز (Course Details Modal) -->
+  <div id="courseModal" class="hidden fixed inset-0 bg-navy/75 backdrop-blur-sm z-50 overflow-y-auto p-4 flex items-start justify-center">
+    <div class="bg-ivory border border-gold/40 rounded-2xl max-w-3xl w-full my-8 shadow-2xl overflow-hidden">
+      <div class="navy-gradient p-6 text-ivory flex justify-between items-start">
+        <div>
+          <span id="modalCategory" class="text-xs px-3 py-1 rounded-full bg-gold/20 text-gold"></span>
+          <h3 id="modalTitle" class="font-amiri text-2xl sm:text-3xl font-bold text-gold mt-2"></h3>
+        </div>
+        <button onclick="closeCourseModal()" class="text-ivory/70 hover:text-gold text-3xl leading-none">&times;</button>
+      </div>
+      
+      <div class="p-6 space-y-6">
+        <p id="modalDesc" class="text-navy/85 text-sm leading-relaxed"></p>
+        
+        <!-- إحصائيات الساعات والسيشنز -->
+        <div class="grid grid-cols-3 gap-3 bg-white p-4 rounded-xl border border-navy/10 text-center shadow-sm">
+          <div>
+            <span class="block text-xs text-navy/60">إجمالي الساعات</span>
+            <strong id="modalHours" class="text-lg text-navy font-bold"></strong>
+          </div>
+          <div class="border-x border-navy/10">
+            <span class="block text-xs text-navy/60">عدد السيشنز</span>
+            <strong id="modalSessionsCount" class="text-lg text-navy font-bold"></strong>
+          </div>
+          <div>
+            <span class="block text-xs text-navy/60">مدة كل سيشن</span>
+            <strong id="modalSessionDur" class="text-lg text-navy font-bold"></strong>
+          </div>
+        </div>
+
+        <!-- مخرجات التعلم -->
+        <div>
+          <h4 class="font-bold text-navy mb-2.5 flex items-center gap-2 text-sm">
+            <span class="text-rosegold text-lg">✦</span> ماذا سيكتسب المتدرب بنهاية الكورس؟
+          </h4>
+          <ul id="modalOutcomes" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-navy/85 bg-white p-4 rounded-xl border border-navy/10"></ul>
+        </div>
+
+        <!-- جدول ومحتوى السيشنز المترابطة -->
+        <div>
+          <h4 class="font-bold text-navy mb-3 flex items-center gap-2 text-sm">
+            <span class="text-rosegold text-lg">✦</span> خطة ومواعيد السيشنز المترابطة
+          </h4>
+          <div id="modalSessionsList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="pt-4 border-t border-navy/10 flex flex-wrap items-center justify-between gap-4">
+          <p class="text-xs text-navy/65">الحضور والتفاعل واستلام الشهادة المعتمدة يتم بالكامل عبر حسابك في البورتال.</p>
+          <button id="modalEnrollBtn" class="px-8 py-3 rounded-xl gold-gradient text-navy font-bold shadow-md hover:opacity-95 transition">
+            سجّل في الكورس الآن
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. صفحة تسجيل الدخول وإنشاء الحساب (Auth Section) -->
+  <section id="sec-auth" class="page-section hidden py-16 px-4">
+    <div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-gold/30 overflow-hidden">
+      <div class="navy-gradient p-6 text-center text-ivory">
+        <h3 id="authTitle" class="font-amiri text-2xl sm:text-3xl font-bold text-gold">بوابة الطالب</h3>
+        <p id="authSubtitle" class="text-xs text-ivory/80 mt-1">سجّل دخولك لمتابعة كورساتك ومواعيدك وشهاداتك</p>
+      </div>
+      
+      <!-- نموذج الطالب (دخول / حساب جديد) -->
+      <form id="studentAuthForm" onsubmit="submitStudentAuth(event)" class="p-6 space-y-4">
+        <div class="flex rounded-xl bg-ivory p-1 border border-navy/10 text-xs font-semibold">
+          <button type="button" id="tabLogin" onclick="switchStudentAuthMode('login')" class="flex-1 py-2.5 rounded-lg bg-navy text-gold transition">تسجيل دخول</button>
+          <button type="button" id="tabRegister" onclick="switchStudentAuthMode('register')" class="flex-1 py-2.5 rounded-lg text-navy transition">حساب جديد</button>
+        </div>
+
+        <div id="regFields" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs font-semibold mb-1">الاسم الرباعي (كما سيُطبع في الشهادة)</label>
+            <input type="text" id="stdName" class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm focus:border-navy outline-none" placeholder="مثال: سارة أحمد محمود علي">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">رقم الواتساب</label>
+            <input type="tel" id="stdPhone" class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm focus:border-navy outline-none" placeholder="01xxxxxxxxx">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">البريد الإلكتروني</label>
+          <input type="email" id="stdEmail" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm focus:border-navy outline-none" placeholder="name@example.com">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">كلمة المرور</label>
+          <input type="password" id="stdPass" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm focus:border-navy outline-none" placeholder="••••••••">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl gold-gradient text-navy font-bold shadow hover:opacity-95 transition">
+          متابعة الدخول
+        </button>
+      </form>
+
+      <!-- نموذج الإدارة -->
+      <form id="adminAuthForm" onsubmit="submitAdminAuth(event)" class="hidden p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1">بريد الإدارة الرسمي</label>
+          <input type="email" id="admEmail" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm focus:border-navy outline-none" value="esstabir@gmail.com">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">كلمة مرور الإدارة</label>
+          <input type="password" id="admPass" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm focus:border-navy outline-none" placeholder="••••••••">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl navy-gradient text-gold font-bold shadow hover:opacity-95 transition">
+          دخول لوحة التحكم
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 4. بوابة الطالب (Student Dashboard) -->
+  <section id="sec-student" class="page-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="navy-gradient rounded-2xl p-6 sm:p-8 text-ivory mb-8 flex flex-wrap items-center justify-between gap-4 shadow-lg border-b-4 border-gold">
+      <div>
+        <span class="text-xs text-gold-light">أهلاً بك في مساحتك التعليمية الخاصة</span>
+        <h2 id="stdWelcomeName" class="font-amiri text-3xl font-bold text-gold mt-1"></h2>
+      </div>
+      <button onclick="showSection('home')" class="px-5 py-2.5 rounded-xl bg-gold text-navy text-sm font-bold hover:bg-gold-light transition shadow">
+        + تصفح كورسات جديدة
+      </button>
+    </div>
+
+    <div id="studentEnrollmentsList" class="space-y-6">
+      <!-- كورسات الطالب المسجلة ومواعيدها وشهاداته -->
+    </div>
+  </section>
+
+  <!-- 5. لوحة تحكم الإدارة (Admin Dashboard) -->
+  <section id="sec-admin" class="page-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8 border-b border-navy/10 pb-4">
+      <div>
+        <h2 class="font-amiri text-3xl font-bold text-navy">لوحة إدارة اصْطَبِرْ | Esstabir</h2>
+        <p class="text-xs text-navy/70 mt-1">إنشاء البرامج التدريبية، جدولة السيشنز المترابطة، ومتابعة الحضور وإصدار الشهادات</p>
+      </div>
+      <div class="flex gap-2.5">
+        <button onclick="switchAdminTab('create')" id="admTabCreate" class="px-4 py-2.5 rounded-xl bg-navy text-gold text-sm font-semibold shadow">
+          + إنشاء كورس جديد
+        </button>
+        <button onclick="switchAdminTab('manage')" id="admTabManage" class="px-4 py-2.5 rounded-xl bg-white border border-navy/20 text-navy text-sm font-semibold">
+          إدارة الطلاب والشهادات
+        </button>
+      </div>
+    </div>
+
+    <!-- التبويب الأول: منشئ الكورسات والجدولة الذكية -->
+    <div id="adminViewCreate" class="bg-white rounded-2xl shadow-lg border border-navy/10 p-6 sm:p-8">
+      <h3 class="font-amiri text-2xl font-bold text-navy mb-6 border-b border-navy/10 pb-3">منشئ الكورسات والجدولة الذكية</h3>
+      <form onsubmit="submitNewCourse(event)" class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold mb-1">اسم الكورس / البرنامج التدريبي</label>
+            <input type="text" id="crsTitle" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="مثال: مفاتيح تدبر القرآن وبناء الأثر">
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">المسار / التصنيف</label>
+            <select id="crsCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm bg-white">
+              <option value="تَدَبُّرْ">تَدَبُّرْ (علوم القرآن)</option>
+              <option value="أَثَرٌ (الطفل الرباني)">أَثَرٌ (الطفل الرباني)</option>
+              <option value="تَزْكِيَةْ وبناء الوعي">تَزْكِيَةْ وبناء الوعي</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">وصف مختصر للكورس</label>
+          <textarea id="crsDesc" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="نبذة تعريفية عن فكرة البرنامج ولمن يُقدم..."></textarea>
+        </div>
+
+        <!-- حاسبة الساعات والجدولة المترابطة -->
+        <div class="bg-ivory p-5 rounded-2xl border border-gold/40 space-y-4">
+          <h4 class="font-bold text-sm text-navy">1. إعدادات الساعات والسيشنز المترابطة</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1">إجمالي ساعات الكورس</label>
+              <input type="number" id="crsTotalHours" min="1" step="0.5" value="8" oninput="recalculateSessions()" required class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">عدد السيشنز (اللقاءات)</label>
+              <input type="number" id="crsSessionsCount" min="1" max="30" value="4" oninput="recalculateSessions()" required class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">مدة كل سيشن (بالدقائق - تُحسب تلقائياً)</label>
+              <input type="number" id="crsSessionDuration" value="120" required class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white font-bold text-navy">
+            </div>
+          </div>
+
+          <!-- مولد المواعيد المترابطة -->
+          <div class="pt-3 border-t border-navy/10 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div>
+              <label class="block text-xs font-semibold mb-1">تاريخ ووقت السيشن الأول</label>
+              <input type="datetime-local" id="crsStartDate" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">نمط تكرار المواعيد</label>
+              <select id="crsSchedulePattern" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
+                <option value="weekly">أسبوعياً (كل 7 أيام في نفس الموعد)</option>
+                <option value="twice_weekly">مرتين أسبوعياً (كل 3 ثم 4 أيام)</option>
+                <option value="daily">يومياً (مكثف)</option>
+              </select>
+            </div>
+            <button type="button" onclick="generateLinkedSessionsUI()" class="px-4 py-2 rounded-xl bg-navy text-gold text-xs font-bold hover:bg-navy-light transition h-[38px]">
+              ⚡ توليد السيشنز والمواعيد المترابطة
+            </button>
+          </div>
+        </div>
+
+        <!-- مخرجات الكورس -->
+        <div>
+          <label class="block text-xs font-bold mb-1">2. المتدرب هيخرج بإيه؟ (اكتب كل مخرج في سطر مستقل)</label>
+          <textarea id="crsOutcomes" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="القدرة على استخراج الهدايات القرآنية من السور القصيرة&#10;بناء ورد تدبر يومي عملي&#10;تطبيق خطة تربوية قرآنية مع الأبناء"></textarea>
+        </div>
+
+        <!-- تفاصيل كل سيشن -->
+        <div>
+          <h4 class="font-bold text-sm text-navy mb-3">3. محتوى ومواعيد كل سيشن (يمكنك تعديل أي سيشن يدوياً)</h4>
+          <div id="dynamicSessionsBuilder" class="space-y-3"></div>
+        </div>
+
+        <button type="submit" class="w-full sm:w-auto px-10 py-3.5 rounded-xl gold-gradient text-navy font-bold shadow-lg hover:opacity-95 transition">
+          حفظ ونشر الكورس على البورتال
+        </button>
+      </form>
+    </div>
+
+    <!-- التبويب الثاني: إدارة الطلاب والحضور والشهادات -->
+    <div id="adminViewManage" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-lg border border-navy/10 p-6 overflow-x-auto">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-amiri text-2xl font-bold text-navy">سجل اشتراكات الطلاب والحضور والشهادات</h3>
+          <button onclick="loadAdminData()" class="text-xs px-3.5 py-2 rounded-lg bg-ivory border border-navy/20 hover:bg-navy hover:text-gold transition">
+            ↻ تحديث البيانات
+          </button>
+        </div>
+        <table class="w-full text-sm text-right border-collapse">
+          <thead>
+            <tr class="bg-navy text-gold text-xs">
+              <th class="p-3.5 rounded-tr-xl">اسم الطالب</th>
+              <th class="p-3.5">البريد / الهاتف</th>
+              <th class="p-3.5">الكورس المسجل</th>
+              <th class="p-3.5">تسجيل الحضور (اضغط على رقم السيشن)</th>
+              <th class="p-3.5">النسبة</th>
+              <th class="p-3.5 rounded-tl-xl">حالة الشهادة</th>
+            </tr>
+          </thead>
+          <tbody id="adminEnrollmentsTable" class="divide-y divide-navy/10"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= نافذة الشهادة المعتمدة القابلة للطباعة ================= -->
+<div id="certificateModal" class="hidden fixed inset-0 bg-navy/80 z-50 overflow-y-auto p-4 flex items-center justify-center">
+  <div class="max-w-4xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl">
+    <div class="no-print bg-navy p-4 text-ivory flex justify-between items-center">
+      <span class="text-sm text-gold font-medium">معاينة الشهادة المعتمدة — اصْطَبِرْ | Esstabir</span>
+      <div class="flex gap-2">
+        <button onclick="window.print()" class="px-4 py-2 rounded-lg gold-gradient text-navy text-xs font-bold shadow">
+          🖨️ طباعة / حفظ كـ PDF
+        </button>
+        <button onclick="document.getElementById('certificateModal').classList.add('hidden')" class="px-3.5 py-2 rounded-lg bg-white/10 text-xs hover:bg-white/20">
+          إغلاق
+        </button>
+      </div>
+    </div>
+
+    <!-- إطار الشهادة -->
+    <div id="certificatePrintArea" class="p-8 sm:p-14 bg-ivory text-navy relative border-[12px] border-double border-navy m-2">
+      <div class="border-2 border-gold p-6 sm:p-10 text-center relative">
+        <div class="mb-4">
+          <h2 class="font-amiri text-4xl font-bold text-navy">اصْطَبِرْ <span class="text-lg font-sans font-normal text-rosegold">| Esstabir</span></h2>
+          <p class="text-xs tracking-widest text-navy/70 mt-1">تَدَبُّرْ . أَثَرٌ . تَزْكِيَةْ</p>
+        </div>
+
+        <div class="my-6">
+          <span class="px-5 py-1.5 rounded-full bg-navy text-gold text-xs font-semibold">شهادة إتمام واجتياز برنامج تدريبي</span>
+          <p class="text-sm text-navy/80 mt-5">تشهد منصة <strong>اصْطَبِرْ التعليمية</strong> بأن المتدرب/ة:</p>
+          <h3 id="certStudentName" class="font-amiri text-3xl sm:text-4xl font-bold text-navy my-3 border-b-2 border-gold inline-block px-8 pb-1"></h3>
+          <p class="text-sm text-navy/80 mt-2">قد أتمّ بنجاح متطلبات الحضور والتفاعل في البرنامج التدريبي:</p>
+          <h4 id="certCourseName" class="font-amiri text-2xl sm:text-3xl font-bold text-rosegold my-3"></h4>
+          <p id="certDetails" class="text-xs text-navy/75"></p>
+        </div>
+
+        <div class="mt-10 pt-6 border-t border-navy/15 flex flex-wrap justify-between items-end text-xs">
+          <div class="text-right">
+            <p class="text-navy/60">كود التحقق المعتمد:</p>
+            <strong id="certCodeDisplay" class="text-navy font-mono text-sm"></strong>
+            <p id="certDateDisplay" class="text-navy/60 mt-1"></p>
+          </div>
+          <div class="text-left">
+            <p class="font-amiri text-xl font-bold text-navy">إدارة منصة اصْطَبِرْ</p>
+            <p class="text-rosegold">Esstabir Educational Portal</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= الفوتر (Footer) ================= -->
+<footer class="navy-gradient text-ivory/80 py-8 px-4 border-t border-gold/25 mt-12">
+  <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+    <div>
+      <span class="font-amiri text-lg text-gold font-bold">اصْطَبِرْ | Esstabir</span> — مساحة آمنة لتدبر القرآن وبناء الوعي والطفل الرباني.
+    </div>
+    <div class="flex items-center gap-4">
+      <a href="https://facebook.com/esstabir" target="_blank" class="hover:text-gold transition">صفحة فيسبوك الرسمية</a>
+      <span>|</span>
+      <span>esstabir@gmail.com</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ================= الأكواد البرمجية والربط (JavaScript) ================= -->
+<script>
+  let appState = {
+    courses: [],
+    sessions: [],
+    student: JSON.parse(localStorage.getItem('esstabir_student') || 'null'),
+    isAdmin: localStorage.getItem('esstabir_admin') === 'true',
+    studentAuthMode: 'login',
+    adminData: null
   };
 
-  for (let sheetName in schemas) {
-    let sheet = ss.getSheetByName(sheetName);
-    if (!sheet) sheet = ss.insertSheet(sheetName);
-    sheet.clear();
-    sheet.appendRow(schemas[sheetName]);
-    
-    // تنسيق صف العناوين بألوان هوية اصْطَبِرْ
-    const headerRange = sheet.getRange(1, 1, 1, schemas[sheetName].length);
-    headerRange.setBackground("#0D2638")
-               .setFontColor("#DFBC7E")
-               .setFontWeight("bold");
-    sheet.setFrozenRows(1);
-  }
-  return "تم تهيئة قاعدة بيانات اصْطَبِرْ بنجاح!";
-}
-
-/**
- * استقبال طلبات القراءة والعمليات المشفرة عبر GET لتجنب قيود CORS
- */
-function doGet(e) {
-  try {
-    const payload = (e && e.parameter && e.parameter.payload) 
-      ? JSON.parse(e.parameter.payload) 
-      : (e && e.parameter ? e.parameter : {});
-    return handleRequest(payload);
-  } catch (err) {
-    return jsonResponse({ status: "error", message: "خطأ في قراءة الطلب: " + err.toString() });
-  }
-}
-
-/**
- * استقبال طلبات الإرسال المباشر عبر POST
- */
-function doPost(e) {
-  try {
-    const payload = JSON.parse(e.postData.contents);
-    return handleRequest(payload);
-  } catch (err) {
-    return jsonResponse({ status: "error", message: "خطأ في إرسال البيانات: " + err.toString() });
-  }
-}
-
-/**
- * المعالج الرئيسي لكافة عمليات المنصة (إدارة، كورسات، طلاب، حضور، شهادات)
- */
-function handleRequest(data) {
-  const action = data.action;
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  
-  try {
-    // 1. جلب بيانات الكورسات والسيشنز للواجهة الرئيسية
-    if (action === "getInitialData") {
-      return jsonResponse({
-        status: "success",
-        courses: getSheetData(ss.getSheetByName("Courses")),
-        sessions: getSheetData(ss.getSheetByName("Sessions"))
-      });
-    }
-    
-    // 2. جلب كافة البيانات للوحة تحكم الإدارة
-    if (action === "getAdminData") {
-      return jsonResponse({
-        status: "success",
-        courses: getSheetData(ss.getSheetByName("Courses")),
-        sessions: getSheetData(ss.getSheetByName("Sessions")),
-        students: getSheetData(ss.getSheetByName("Students")),
-        enrollments: getSheetData(ss.getSheetByName("Enrollments"))
-      });
-    }
-
-    // 3. التحقق من تسجيل دخول الإدارة
-    if (action === "adminLogin") {
-      if (data.email === ADMIN_EMAIL && data.password === ADMIN_PASS) {
-        return jsonResponse({ status: "success", role: "admin" });
-      }
-      return jsonResponse({ status: "error", message: "بيانات الدخول غير صحيحة" });
-    }
-
-    // 4. إنشاء كورس جديد مع السيشنز المترابطة
-    if (action === "createCourse") {
-      const coursesSheet = ss.getSheetByName("Courses");
-      const sessionsSheet = ss.getSheetByName("Sessions");
-      const courseId = "CRS-" + Date.now();
-      
-      coursesSheet.appendRow([
-        courseId, data.title, data.category, data.description,
-        data.total_hours, data.sessions_count, data.session_duration,
-        JSON.stringify(data.outcomes), "active", new Date().toISOString()
-      ]);
-      
-      data.sessions.forEach((sess, index) => {
-        sessionsSheet.appendRow([
-          "SES-" + Date.now() + "-" + (index + 1), courseId, index + 1,
-          sess.title, sess.content, sess.date_time, data.session_duration,
-          sess.meeting_link || "", "scheduled"
-        ]);
-      });
-      
-      return jsonResponse({ status: "success", course_id: courseId });
-    }
-
-    // 5. تسجيل طالب جديد أو تسجيل دخول طالب حالي
-    if (action === "studentAuth") {
-      const studentsSheet = ss.getSheetByName("Students");
-      const students = getSheetData(studentsSheet);
-      
-      if (data.mode === "register") {
-        if (students.find(s => String(s.email).toLowerCase() === String(data.email).toLowerCase())) {
-          return jsonResponse({ status: "error", message: "هذا البريد الإلكتروني مسجل بالفعل" });
-        }
-        const studentId = "STD-" + Date.now();
-        studentsSheet.appendRow([
-          studentId, data.full_name, data.email, data.phone, data.password, new Date().toISOString()
-        ]);
-        return jsonResponse({ 
-          status: "success", 
-          student: { student_id: studentId, full_name: data.full_name, email: data.email } 
-        });
-      } else {
-        const user = students.find(s => 
-          String(s.email).toLowerCase() === String(data.email).toLowerCase() && 
-          String(s.password) === String(data.password)
-        );
-        if (!user) return jsonResponse({ status: "error", message: "البريد الإلكتروني أو كلمة المرور غير صحيحة" });
-        return jsonResponse({ 
-          status: "success", 
-          student: { student_id: user.student_id, full_name: user.full_name, email: user.email } 
-        });
-      }
-    }
-
-    // 6. اشتراك طالب في كورس
-    if (action === "enrollCourse") {
-      const enrollSheet = ss.getSheetByName("Enrollments");
-      const enrollments = getSheetData(enrollSheet);
-      
-      if (enrollments.find(en => en.student_id === data.student_id && en.course_id === data.course_id)) {
-        return jsonResponse({ status: "error", message: "أنت مسجل بالفعل في هذا الكورس" });
-      }
-      
-      const enrollId = "ENR-" + Date.now();
-      enrollSheet.appendRow([
-        enrollId, data.student_id, data.course_id, new Date().toISOString(), "[]", 0, "NO", ""
-      ]);
-      return jsonResponse({ status: "success", enrollment_id: enrollId });
-    }
-
-    // 7. تحديث سجل الحضور وإصدار الشهادة تلقائياً عند 75% فأكثر
-    if (action === "updateAttendance") {
-      const enrollSheet = ss.getSheetByName("Enrollments");
-      const rows = enrollSheet.getDataRange().getValues();
-      
-      for (let i = 1; i < rows.length; i++) {
-        if (rows[i][0] === data.enrollment_id) {
-          const attendedList = data.attended_sessions;
-          const rate = Math.round((attendedList.length / data.total_sessions) * 100);
-          const issued = rate >= 75 ? "YES" : "NO";
-          const certCode = issued === "YES" ? (rows[i][7] || "ESS-" + Math.floor(100000 + Math.random() * 900000)) : "";
-          
-          enrollSheet.getRange(i + 1, 5).setValue(JSON.stringify(attendedList));
-          enrollSheet.getRange(i + 1, 6).setValue(rate);
-          enrollSheet.getRange(i + 1, 7).setValue(issued);
-          enrollSheet.getRange(i + 1, 8).setValue(certCode);
-          
-          return jsonResponse({ status: "success", rate, issued, certCode });
-        }
-      }
-      return jsonResponse({ status: "error", message: "لم يتم العثور على الاشتراك" });
-    }
-
-    // 8. جلب اشتراكات الطالب للوحة التحكم الخاصة به
-    if (action === "getStudentDashboard") {
-      const enrollments = getSheetData(ss.getSheetByName("Enrollments")).filter(en => en.student_id === data.student_id);
-      return jsonResponse({ status: "success", enrollments });
-    }
-
-    return jsonResponse({ status: "error", message: "طلب غير معروف" });
-  } catch (err) {
-    return jsonResponse({ status: "error", message: err.toString() });
-  }
-}
-
-/**
- * دالة مساعدة لتحويل صفوف الشيت إلى مصفوفة كائنات JSON
- */
-function getSheetData(sheet) {
-  if (!sheet) return [];
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return [];
-  const headers = data[0];
-  return data.slice(1).map(row => {
-    let obj = {};
-    headers.forEach((h, i) => obj[h] = row[i]);
-    return obj;
+  window.addEventListener('DOMContentLoaded', () => {
+    updateNavUI();
+    recalculateSessions();
+    generateLinkedSessionsUI();
+    loadInitialData();
   });
-}
 
-/**
- * استقبال طلبات القراءة والعمليات المشفرة عبر GET ودعم JSONP لتجنب قيود CORS
- */
-function doGet(e) {
-  try {
-    const callback = (e && e.parameter && e.parameter.callback) ? e.parameter.callback : null;
-    const payload = (e && e.parameter && e.parameter.payload) 
-      ? JSON.parse(e.parameter.payload) 
-      : (e && e.parameter ? e.parameter : {});
-    return handleRequest(payload, callback);
-  } catch (err) {
-    const cb = (e && e.parameter && e.parameter.callback) ? e.parameter.callback : null;
-    return jsonResponse({ status: "error", message: "خطأ في قراءة الطلب: " + err.toString() }, cb);
+  function showLoading(show) {
+    document.getElementById('globalLoader').classList.toggle('hidden', !show);
   }
-}
 
-/**
- * استقبال طلبات الإرسال المباشر عبر POST
- */
-function doPost(e) {
-  try {
-    const payload = JSON.parse(e.postData.contents);
-    return handleRequest(payload, null);
-  } catch (err) {
-    return jsonResponse({ status: "error", message: "خطأ في إرسال البيانات: " + err.toString() }, null);
-  }
-}
+  function showToast(msg, type = "success") {
+    const box = document.getElementById('toastBox');
+    box.textContent = msg;
+    box.className = `fixed bottom-5 left-5 z-50 max-w-sm px-5 py-3.5 rounded-xl shadow-2xl text-sm font-medium ${
+      type === 'error' ? 'bg-red-900 text-white border border-red-400' : 'bg-navy text-gold border border-gold'
+    }`;
+    box.classList.remove('hidden');
+    setTimeout(() => box.classList.add('hidden'), 4500);
+  // دالة موحدة وآمنة للاتصال بسيرفر Google Apps Script عبر JSONP لتجاوز قيود CORS تماماً
+  function callApi(payload) {
+    return new Promise((resolve, reject) => {
+      const callbackName = 'esstabir_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+      const script = document.createElement('script');
+      
+      // مهلة زمنية للاتصال (15 ثانية)
+      const timeoutId = setTimeout(() => {
+        cleanup();
+        reject(new Error('انتهت مهلة الاتصال بالسيرفر'));
+      }, 15000);
 
-/**
- * المعالج الرئيسي لكافة عمليات المنصة (إدارة، كورسات، طلاب، حضور، شهادات)
- */
-function handleRequest(data, callback) {
-  const action = data.action;
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  
-  try {
-    // 1. جلب بيانات الكورسات والسيشنز للواجهة الرئيسية
-    if (action === "getInitialData") {
-      return jsonResponse({
-        status: "success",
-        courses: getSheetData(ss.getSheetByName("Courses")),
-        sessions: getSheetData(ss.getSheetByName("Sessions"))
-      }, callback);
-    }
-    
-    // 2. جلب كافة البيانات للوحة تحكم الإدارة
-    if (action === "getAdminData") {
-      return jsonResponse({
-        status: "success",
-        courses: getSheetData(ss.getSheetByName("Courses")),
-        sessions: getSheetData(ss.getSheetByName("Sessions")),
-        students: getSheetData(ss.getSheetByName("Students")),
-        enrollments: getSheetData(ss.getSheetByName("Enrollments"))
-      }, callback);
-    }
-
-    // 3. التحقق من تسجيل دخول الإدارة
-    if (action === "adminLogin") {
-      if (data.email === ADMIN_EMAIL && data.password === ADMIN_PASS) {
-        return jsonResponse({ status: "success", role: "admin" }, callback);
+      function cleanup() {
+        clearTimeout(timeoutId);
+        delete window[callbackName];
+        if (script.parentNode) script.parentNode.removeChild(script);
       }
-      return jsonResponse({ status: "error", message: "بيانات الدخول غير صحيحة" }, callback);
+
+      window[callbackName] = function(response) {
+        cleanup();
+        resolve(response);
+      };
+
+      script.onerror = function() {
+        cleanup();
+        reject(new Error('فشل تحميل البيانات من السيرفر'));
+      };
+
+      const encodedPayload = encodeURIComponent(JSON.stringify(payload));
+      script.src = `${API_URL}?action=${encodeURIComponent(payload.action)}&callback=${callbackName}&payload=${encodedPayload}`;
+      document.body.appendChild(script);
+    });
+  }
+
+  // جلب الكورسات والسيشنز من السيرفر
+  async function loadInitialData() {
+    showLoading(true);
+    try {
+      const data = await callApi({ action: 'getInitialData' });
+      if (data.status === 'success') {
+        appState.courses = data.courses || [];
+        appState.sessions = data.sessions || [];
+        renderCoursesGrid();
+      }
+    } catch (e) {
+      showToast("تعذر الاتصال بالسيرفر، تأكد من تحديث كود Apps Script", "error");
+    }
+    showLoading(false);
+  }
+
+  function renderCoursesGrid() {
+    const grid = document.getElementById('coursesGrid');
+    if (!appState.courses.length) {
+      grid.innerHTML = `<div class="col-span-full text-center py-14 bg-white rounded-2xl border border-navy/10 text-navy/60">لا توجد كورسات منشورة حالياً.. ترقبوا انطلاق أولى الدفعات قريباً!</div>`;
+      return;
     }
 
-    // 4. إنشاء كورس جديد مع السيشنز المترابطة
-    if (action === "createCourse") {
-      const coursesSheet = ss.getSheetByName("Courses");
-      const sessionsSheet = ss.getSheetByName("Sessions");
-      const courseId = "CRS-" + Date.now();
-      
-      coursesSheet.appendRow([
-        courseId, data.title, data.category, data.description,
-        data.total_hours, data.sessions_count, data.session_duration,
-        JSON.stringify(data.outcomes), "active", new Date().toISOString()
-      ]);
-      
-      data.sessions.forEach((sess, index) => {
-        sessionsSheet.appendRow([
-          "SES-" + Date.now() + "-" + (index + 1), courseId, index + 1,
-          sess.title, sess.content, sess.date_time, data.session_duration,
-          sess.meeting_link || "", "scheduled"
-        ]);
+    grid.innerHTML = appState.courses.map(c => `
+      <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition border border-navy/10 overflow-hidden flex flex-col justify-between">
+        <div>
+          <div class="navy-gradient p-5 text-ivory">
+            <span class="text-[11px] px-3 py-1 rounded-full bg-gold/20 text-gold">${c.category}</span>
+            <h4 class="font-amiri text-2xl font-bold text-gold mt-2.5 leading-snug">${c.title}</h4>
+          </div>
+          <div class="p-5 space-y-4">
+            <p class="text-xs text-navy/80 line-clamp-3 leading-relaxed">${c.description}</p>
+            <div class="flex justify-between text-xs bg-ivory p-3.5 rounded-xl border border-navy/5">
+              <span>⏱️ <strong>${c.total_hours}</strong> ساعات</span>
+              <span>📚 <strong>${c.sessions_count}</strong> سيشنز</span>
+              <span>⏳ <strong>${c.session_duration}</strong> د/سيشن</span>
+            </div>
+          </div>
+        </div>
+        <div class="px-5 pb-5">
+          <button onclick="openCourseDetails('${c.course_id}')" class="w-full py-3 rounded-xl border-2 border-navy text-navy font-bold text-xs hover:bg-navy hover:text-gold transition">
+            التفاصيل ومواعيد السيشنز والتسجيل
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openCourseDetails(courseId) {
+    const course = appState.courses.find(c => c.course_id === courseId);
+    if (!course) return;
+
+    const courseSessions = appState.sessions
+      .filter(s => s.course_id === courseId)
+      .sort((a, b) => Number(a.session_number) - Number(b.session_number));
+
+    document.getElementById('modalCategory').textContent = course.category;
+    document.getElementById('modalTitle').textContent = course.title;
+    document.getElementById('modalDesc').textContent = course.description;
+    document.getElementById('modalHours').textContent = course.total_hours + " ساعة";
+    document.getElementById('modalSessionsCount').textContent = course.sessions_count + " لقاءات";
+    document.getElementById('modalSessionDur').textContent = course.session_duration + " دقيقة";
+
+    let outcomes = [];
+    try { outcomes = JSON.parse(course.outcomes); } catch(e) { outcomes = [course.outcomes]; }
+    document.getElementById('modalOutcomes').innerHTML = outcomes.map(o => `<li class="flex items-start gap-2"><span class="text-gold font-bold">✓</span><span>${o}</span></li>`).join('');
+
+    document.getElementById('modalSessionsList').innerHTML = courseSessions.map(s => `
+      <div class="bg-white p-3.5 rounded-xl border border-navy/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold text-rosegold">السيشن ${s.session_number}:</span>
+          <strong class="text-sm text-navy">${s.title}</strong>
+          <p class="text-xs text-navy/70 mt-0.5">${s.content}</p>
+        </div>
+        <div class="text-xs bg-ivory px-3 py-1.5 rounded-lg border border-gold/30 text-navy shrink-0">
+          📅 ${formatDateTime(s.date_time)}
+        </div>
+      </div>
+    `).join('');
+
+    const enrollBtn = document.getElementById('modalEnrollBtn');
+    enrollBtn.onclick = () => enrollInCourse(courseId);
+
+    document.getElementById('courseModal').classList.remove('hidden');
+  }
+
+  function closeCourseModal() {
+    document.getElementById('courseModal').classList.add('hidden');
+  }
+
+  async function enrollInCourse(courseId) {
+    if (!appState.student) {
+      closeCourseModal();
+      handleStudentNav();
+      showToast("يرجى تسجيل الدخول أو إنشاء حساب طالب أولاً للاشتراك في الكورس");
+      return;
+    }
+
+    showLoading(true);
+    try {
+      const data = await callApi({
+        action: 'enrollCourse',
+        student_id: appState.student.student_id,
+        course_id: courseId
       });
-      
-      return jsonResponse({ status: "success", course_id: courseId }, callback);
-    }
-
-    // 5. تسجيل طالب جديد أو تسجيل دخول طالب حالي
-    if (action === "studentAuth") {
-      const studentsSheet = ss.getSheetByName("Students");
-      const students = getSheetData(studentsSheet);
-      
-      if (data.mode === "register") {
-        if (students.find(s => String(s.email).toLowerCase() === String(data.email).toLowerCase())) {
-          return jsonResponse({ status: "error", message: "هذا البريد الإلكتروني مسجل بالفعل" }, callback);
-        }
-        const studentId = "STD-" + Date.now();
-        studentsSheet.appendRow([
-          studentId, data.full_name, data.email, data.phone, data.password, new Date().toISOString()
-        ]);
-        return jsonResponse({ 
-          status: "success", 
-          student: { student_id: studentId, full_name: data.full_name, email: data.email } 
-        }, callback);
+      if (data.status === 'success') {
+        closeCourseModal();
+        showToast("تم اشتراكك في الكورس بنجاح!");
+        openStudentDashboard();
       } else {
-        const user = students.find(s => 
-          String(s.email).toLowerCase() === String(data.email).toLowerCase() && 
-          String(s.password) === String(data.password)
-        );
-        if (!user) return jsonResponse({ status: "error", message: "البريد الإلكتروني أو كلمة المرور غير صحيحة" }, callback);
-        return jsonResponse({ 
-          status: "success", 
-          student: { student_id: user.student_id, full_name: user.full_name, email: user.email } 
-        }, callback);
+        showToast(data.message || "حدث خطأ", "error");
       }
+    } catch (e) {
+      showToast("تعذر إتمام الاشتراك", "error");
     }
-
-    // 6. اشتراك طالب في كورس
-    if (action === "enrollCourse") {
-      const enrollSheet = ss.getSheetByName("Enrollments");
-      const enrollments = getSheetData(enrollSheet);
-      
-      if (enrollments.find(en => en.student_id === data.student_id && en.course_id === data.course_id)) {
-        return jsonResponse({ status: "error", message: "أنت مسجل بالفعل في هذا الكورس" }, callback);
-      }
-      
-      const enrollId = "ENR-" + Date.now();
-      enrollSheet.appendRow([
-        enrollId, data.student_id, data.course_id, new Date().toISOString(), "[]", 0, "NO", ""
-      ]);
-      return jsonResponse({ status: "success", enrollment_id: enrollId }, callback);
-    }
-
-    // 7. تحديث سجل الحضور وإصدار الشهادة تلقائياً عند 75% فأكثر
-    if (action === "updateAttendance") {
-      const enrollSheet = ss.getSheetByName("Enrollments");
-      const rows = enrollSheet.getDataRange().getValues();
-      
-      for (let i = 1; i < rows.length; i++) {
-        if (rows[i][0] === data.enrollment_id) {
-          const attendedList = data.attended_sessions;
-          const rate = Math.round((attendedList.length / data.total_sessions) * 100);
-          const issued = rate >= 75 ? "YES" : "NO";
-          const certCode = issued === "YES" ? (rows[i][7] || "ESS-" + Math.floor(100000 + Math.random() * 900000)) : "";
-          
-          enrollSheet.getRange(i + 1, 5).setValue(JSON.stringify(attendedList));
-          enrollSheet.getRange(i + 1, 6).setValue(rate);
-          enrollSheet.getRange(i + 1, 7).setValue(issued);
-          enrollSheet.getRange(i + 1, 8).setValue(certCode);
-          
-          return jsonResponse({ status: "success", rate, issued, certCode }, callback);
-        }
-      }
-      return jsonResponse({ status: "error", message: "لم يتم العثور على الاشتراك" }, callback);
-    }
-
-    // 8. جلب اشتراكات الطالب للوحة التحكم الخاصة به
-    if (action === "getStudentDashboard") {
-      const enrollments = getSheetData(ss.getSheetByName("Enrollments")).filter(en => en.student_id === data.student_id);
-      return jsonResponse({ status: "success", enrollments }, callback);
-    }
-
-    return jsonResponse({ status: "error", message: "طلب غير معروف" }, callback);
-  } catch (err) {
-    return jsonResponse({ status: "error", message: err.toString() }, callback);
+    showLoading(false);
   }
-}
 
-/**
- * دالة مساعدة لتحويل صفوف الشيت إلى مصفوفة كائنات JSON
- */
-function getSheetData(sheet) {
-  if (!sheet) return [];
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return [];
-  const headers = data[0];
-  return data.slice(1).map(row => {
-    let obj = {};
-    headers.forEach((h, i) => obj[h] = row[i]);
-    return obj;
-  });
-}
-
-/**
- * دالة مساعدة لإرجاع استجابة JSON أو JSONP قياسية
- */
-function jsonResponse(obj, callback) {
-  const json = JSON.stringify(obj);
-  if (callback) {
-    // تنظيف اسم دالة الـ callback لمنع أي ثغرات حقن
-    const safeCallback = String(callback).replace(/[^a-zA-Z0-9_$.]/g, '');
-    return ContentService.createTextOutput(safeCallback + "(" + json + ")")
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  function handleStudentNav() {
+    if (appState.student) {
+      openStudentDashboard();
+    } else {
+      document.getElementById('authTitle').textContent = "بوابة الطالب";
+      document.getElementById('authSubtitle').textContent = "سجّل دخولك لمتابعة كورساتك ومواعيدك وشهاداتك";
+      document.getElementById('studentAuthForm').classList.remove('hidden');
+      document.getElementById('adminAuthForm').classList.add('hidden');
+      showSection('auth');
+    }
   }
-  return ContentService.createTextOutput(json)
-    .setMimeType(ContentService.MimeType.JSON);
-}
+
+  function handleAdminNav() {
+    if (appState.isAdmin) {
+      openAdminDashboard();
+    } else {
+      document.getElementById('authTitle').textContent = "دخول الإدارة";
+      document.getElementById('authSubtitle').textContent = "لوحة تحكم منصة اصْطَبِرْ | Esstabir";
+      document.getElementById('studentAuthForm').classList.add('hidden');
+      document.getElementById('adminAuthForm').classList.remove('hidden');
+      showSection('auth');
+    }
+  }
+
+  function switchStudentAuthMode(mode) {
+    appState.studentAuthMode = mode;
+    const isReg = mode === 'register';
+    document.getElementById('regFields').classList.toggle('hidden', !isReg);
+    document.getElementById('stdName').required = isReg;
+    document.getElementById('tabLogin').className = `flex-1 py-2.5 rounded-lg transition ${!isReg ? 'bg-navy text-gold' : 'text-navy'}`;
+    document.getElementById('tabRegister').className = `flex-1 py-2.5 rounded-lg transition ${isReg ? 'bg-navy text-gold' : 'text-navy'}`;
+  }
+
+  async function submitStudentAuth(e) {
+    e.preventDefault();
+    showLoading(true);
+    const payload = {
+      action: 'studentAuth',
+      mode: appState.studentAuthMode,
+      email: document.getElementById('stdEmail').value.trim(),
+      password: document.getElementById('stdPass').value,
+      full_name: document.getElementById('stdName').value.trim(),
+      phone: document.getElementById('stdPhone').value.trim()
+    };
+
+    try {
+      const data = await callApi(payload);
+      if (data.status === 'success') {
+        appState.student = data.student;
+        localStorage.setItem('esstabir_student', JSON.stringify(data.student));
+        updateNavUI();
+        showToast(`أهلاً بك يا ${data.student.full_name}`);
+        openStudentDashboard();
+      } else {
+        showToast(data.message, "error");
+      }
+    } catch (err) {
+      showToast("خطأ في الاتصال بالسيرفر", "error");
+    }
+    showLoading(false);
+  }
+
+  async function submitAdminAuth(e) {
+    e.preventDefault();
+    const email = document.getElementById('admEmail').value.trim();
+    const pass = document.getElementById('admPass').value;
+    showLoading(true);
+    try {
+      const data = await callApi({
+        action: 'adminLogin',
+        email: email,
+        password: pass
+      });
+      if (data.status === 'success') {
+        appState.isAdmin = true;
+        localStorage.setItem('esstabir_admin', 'true');
+        updateNavUI();
+        showToast("تم تسجيل دخول الإدارة بنجاح");
+        openAdminDashboard();
+      } else {
+        showToast(data.message, "error");
+      }
+    } catch (err) {
+      if (email === "esstabir@gmail.com" && pass === "Esstabir@2026") {
+        appState.isAdmin = true;
+        localStorage.setItem('esstabir_admin', 'true');
+        updateNavUI();
+        showToast("تم تسجيل دخول الإدارة بنجاح");
+        openAdminDashboard();
+      } else {
+        showToast("بيانات الدخول غير صحيحة", "error");
+      }
+    }
+    showLoading(false);
+  }
+
+  // لوحة تحكم الطالب وعرض كورساته ومواعيده وشهاداته
+  async function openStudentDashboard() {
+    showSection('student');
+    document.getElementById('stdWelcomeName').textContent = appState.student.full_name;
+    showLoading(true);
+
+    try {
+      if (!appState.courses.length) await loadInitialData();
+      const data = await callApi({ action: 'getStudentDashboard', student_id: appState.student.student_id });
+      const list = document.getElementById('studentEnrollmentsList');
+
+      if (!data.enrollments || !data.enrollments.length) {
+        list.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center border border-navy/10">
+          <p class="text-navy/70 mb-4">لم تشترك في أي كورس بعد.</p>
+          <button onclick="showSection('home')" class="px-6 py-2.5 rounded-xl gold-gradient text-navy font-bold text-sm">استكشف الكورسات المتاحة</button>
+        </div>`;
+      } else {
+        list.innerHTML = data.enrollments.map(en => {
+          const course = appState.courses.find(c => c.course_id === en.course_id) || { title: "كورس", sessions_count: 0 };
+          const sessions = appState.sessions.filter(s => s.course_id === en.course_id).sort((a, b) => a.session_number - b.session_number);
+          let attended = [];
+          try { attended = JSON.parse(en.attended_sessions); } catch(e) {}
+
+          return `
+            <div class="bg-white rounded-2xl shadow-md border border-navy/10 overflow-hidden">
+              <div class="bg-ivory p-5 border-b border-navy/10 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h3 class="font-amiri text-2xl font-bold text-navy">${course.title}</h3>
+                  <p class="text-xs text-navy/70 mt-1">نسبة الحضور الحالية: <strong class="text-navy">${en.attendance_rate}%</strong> (${attended.length} من ${course.sessions_count} سيشنز)</p>
+                </div>
+                <div>
+                  ${en.certificate_issued === 'YES' 
+                    ? `<button onclick="openCertificate('${appState.student.full_name}', '${course.title}', '${course.total_hours}', '${en.certificate_code}')" class="px-5 py-2.5 rounded-xl gold-gradient text-navy font-bold text-xs shadow hover:opacity-95">🎓 عرض وتحميل الشهادة المعتمدة</button>`
+                    : `<span class="text-xs px-3 py-1.5 rounded-lg bg-navy/5 text-navy/70">تُصدر الشهادة تلقائياً عند إتمام 75% من الحضور</span>`
+                  }
+                </div>
+              </div>
+              <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${sessions.map(s => {
+                  const isAttended = attended.includes(Number(s.session_number));
+                  return `
+                    <div class="p-3.5 rounded-xl border ${isAttended ? 'border-green-600/30 bg-green-50/40' : 'border-navy/10'} flex items-center justify-between gap-3">
+                      <div>
+                        <span class="text-xs font-bold text-rosegold">سيشن ${s.session_number}:</span>
+                        <strong class="text-sm text-navy">${s.title}</strong>
+                        <p class="text-[11px] text-navy/70 mt-0.5">📅 ${formatDateTime(s.date_time)}</p>
+                      </div>
+                      <div class="flex flex-col items-end gap-1.5 shrink-0">
+                        <span class="text-[11px] px-2 py-0.5 rounded ${isAttended ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">
+                          ${isAttended ? '✓ تم الحضور' : 'مجدول'}
+                        </span>
+                        ${s.meeting_link ? `<a href="${s.meeting_link}" target="_blank" class="text-[11px] px-3 py-1 rounded bg-navy text-gold hover:bg-navy-light">رابط الدخول</a>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    } catch (e) {
+      showToast("تعذر تحميل بيانات الطالب", "error");
+    }
+    showLoading(false);
+  }
+
+  // حاسبة الساعات والجدولة المترابطة في لوحة الإدارة
+  function recalculateSessions() {
+    const hours = parseFloat(document.getElementById('crsTotalHours').value) || 0;
+    const count = parseInt(document.getElementById('crsSessionsCount').value) || 1;
+    const durationMins = Math.round((hours * 60) / count);
+    document.getElementById('crsSessionDuration').value = durationMins;
+  }
+
+  function generateLinkedSessionsUI() {
+    const count = parseInt(document.getElementById('crsSessionsCount').value) || 1;
+    const startVal = document.getElementById('crsStartDate').value;
+    const pattern = document.getElementById('crsSchedulePattern').value;
+    const container = document.getElementById('dynamicSessionsBuilder');
+
+    let currentDate = startVal ? new Date(startVal) : null;
+    let html = '';
+
+    for (let i = 1; i <= count; i++) {
+      let dateStr = '';
+      if (currentDate) {
+        const tzOffset = currentDate.getTimezoneOffset() * 60000;
+        dateStr = new Date(currentDate - tzOffset).toISOString().slice(0, 16);
+        
+        if (pattern === 'weekly') currentDate.setDate(currentDate.getDate() + 7);
+        else if (pattern === 'daily') currentDate.setDate(currentDate.getDate() + 1);
+        else if (pattern === 'twice_weekly') currentDate.setDate(currentDate.getDate() + (i % 2 === 1 ? 3 : 4));
+      }
+
+      html += `
+        <div class="p-4 rounded-xl bg-ivory border border-navy/15 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div class="md:col-span-1 font-bold text-navy text-xs text-center bg-gold/30 py-2 rounded-lg">سيشن ${i}</div>
+          <div class="md:col-span-4">
+            <input type="text" class="sess-title w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white" required placeholder="عنوان السيشن ${i}">
+          </div>
+          <div class="md:col-span-4">
+            <input type="text" class="sess-content w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white" required placeholder="محتوى ومحاور السيشن ${i}">
+          </div>
+          <div class="md:col-span-3">
+            <input type="datetime-local" value="${dateStr}" class="sess-date w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white" required>
+          </div>
+          <div class="md:col-span-12">
+            <input type="url" class="sess-link w-full px-3 py-1.5 rounded-lg border border-navy/10 text-xs bg-white" placeholder="رابط قاعة البث (Zoom / Google Meet) للسيشن ${i} - اختياري">
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  }
+
+  async function submitNewCourse(e) {
+    e.preventDefault();
+    const titles = document.querySelectorAll('.sess-title');
+    const contents = document.querySelectorAll('.sess-content');
+    const dates = document.querySelectorAll('.sess-date');
+    const links = document.querySelectorAll('.sess-link');
+
+    const sessionsArr = [];
+    for (let i = 0; i < titles.length; i++) {
+      sessionsArr.push({
+        title: titles[i].value.trim(),
+        content: contents[i].value.trim(),
+        date_time: dates[i].value,
+        meeting_link: links[i].value.trim()
+      });
+    }
+
+    const outcomesArr = document.getElementById('crsOutcomes').value
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    const payload = {
+      action: 'createCourse',
+      title: document.getElementById('crsTitle').value.trim(),
+      category: document.getElementById('crsCategory').value,
+      description: document.getElementById('crsDesc').value.trim(),
+      total_hours: document.getElementById('crsTotalHours').value,
+      sessions_count: sessionsArr.length,
+      session_duration: document.getElementById('crsSessionDuration').value,
+      outcomes: outcomesArr,
+      sessions: sessionsArr
+    };
+
+    showLoading(true);
+    try {
+      const data = await callApi(payload);
+      if (data.status === 'success') {
+        showToast("تم إنشاء الكورس وجدولة السيشنز بنجاح!");
+        e.target.reset();
+        recalculateSessions();
+        generateLinkedSessionsUI();
+        loadInitialData();
+      } else {
+        showToast(data.message, "error");
+      }
+    } catch (err) {
+      showToast("تعذر حفظ الكورس", "error");
+    }
+    showLoading(false);
+  }
+
+  function switchAdminTab(tab) {
+    const isCreate = tab === 'create';
+    document.getElementById('adminViewCreate').classList.toggle('hidden', !isCreate);
+    document.getElementById('adminViewManage').classList.toggle('hidden', isCreate);
+    document.getElementById('admTabCreate').className = `px-4 py-2.5 rounded-xl text-sm font-semibold ${isCreate ? 'bg-navy text-gold shadow' : 'bg-white border border-navy/20 text-navy'}`;
+    document.getElementById('admTabManage').className = `px-4 py-2.5 rounded-xl text-sm font-semibold ${!isCreate ? 'bg-navy text-gold shadow' : 'bg-white border border-navy/20 text-navy'}`;
+    if (!isCreate) loadAdminData();
+  }
+
+  async function openAdminDashboard() {
+    showSection('admin');
+    loadAdminData();
+  }
+
+  async function loadAdminData() {
+    showLoading(true);
+    try {
+      const data = await callApi({ action: 'getAdminData' });
+      if (data.status === 'success') {
+        appState.adminData = data;
+        renderAdminEnrollmentsTable();
+      }
+    } catch (e) {
+      showToast("تعذر تحميل بيانات الإدارة", "error");
+    }
+    showLoading(false);
+  }
+
+  function renderAdminEnrollmentsTable() {
+    const { courses, students, enrollments } = appState.adminData;
+    const tbody = document.getElementById('adminEnrollmentsTable');
+
+    if (!enrollments.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-navy/60">لا يوجد طلاب مسجلون في الكورسات حتى الآن.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = enrollments.map(en => {
+      const st = students.find(s => s.student_id === en.student_id) || { full_name: 'طالب', email: '', phone: '' };
+      const cr = courses.find(c => c.course_id === en.course_id) || { title: 'كورس', sessions_count: 1 };
+      let attended = [];
+      try { attended = JSON.parse(en.attended_sessions); } catch(e) {}
+
+      let sessionBtns = '';
+      for (let i = 1; i <= Number(cr.sessions_count); i++) {
+        const active = attended.includes(i);
+        sessionBtns += `<button onclick="toggleStudentSession('${en.enrollment_id}', ${i}, ${cr.sessions_count})" class="w-7 h-7 rounded-lg text-xs font-bold mr-1 mb-1 border ${active ? 'bg-green-600 text-white border-green-600' : 'bg-ivory text-navy border-navy/20'}">${i}</button>`;
+      }
+
+      return `
+        <tr class="hover:bg-ivory/50">
+          <td class="p-3.5 font-bold text-navy">${st.full_name}</td>
+          <td class="p-3.5 text-xs">${st.email}<br><span class="text-navy/60">${st.phone || ''}</span></td>
+          <td class="p-3.5 font-medium text-xs">${cr.title}</td>
+          <td class="p-3.5">${sessionBtns}</td>
+          <td class="p-3.5 font-bold">${en.attendance_rate}%</td>
+          <td class="p-3.5 text-xs">
+            ${en.certificate_issued === 'YES' 
+              ? `<span class="px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-bold">✓ صادرة (${en.certificate_code})</span>` 
+              : `<span class="text-navy/50">قيد الاستكمال</span>`}
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function toggleStudentSession(enrollmentId, sessionNum, totalSessions) {
+    const en = appState.adminData.enrollments.find(e => e.enrollment_id === enrollmentId);
+    let attended = [];
+    try { attended = JSON.parse(en.attended_sessions); } catch(e) {}
+
+    if (attended.includes(sessionNum)) {
+      attended = attended.filter(n => n !== sessionNum);
+    } else {
+      attended.push(sessionNum);
+    }
+
+    showLoading(true);
+    try {
+      const data = await callApi({
+        action: 'updateAttendance',
+        enrollment_id: enrollmentId,
+        attended_sessions: attended,
+        total_sessions: totalSessions
+      });
+      if (data.status === 'success') {
+        showToast("تم تحديث سجل الحضور وحالة الشهادة");
+        loadAdminData();
+      }
+    } catch (e) {
+      showToast("تعذر تحديث الحضور", "error");
+    }
+    showLoading(false);
+  }
+
+  function openCertificate(studentName, courseTitle, hours, code) {
+    document.getElementById('certStudentName').textContent = studentName;
+    document.getElementById('certCourseName').textContent = courseTitle;
+    document.getElementById('certDetails').textContent = `بإجمالي ${hours} ساعات تدريبية معتمدة عبر منصة اصْطَبِرْ التعليمية`;
+    document.getElementById('certCodeDisplay').textContent = code;
+    document.getElementById('certDateDisplay').textContent = "تاريخ الإصدار: " + new Date().toLocaleDateString('ar-EG');
+    document.getElementById('certificateModal').classList.remove('hidden');
+  }
+
+  function formatDateTime(dt) {
+    if (!dt) return "يُحدد لاحقاً";
+    try {
+      const d = new Date(dt);
+      return d.toLocaleDateString('ar-EG', { weekday: 'short', month: 'short', day: 'numeric' }) + ' - ' + 
+             d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return dt; }
+  }
+</script>
+</body>
+</html>
