@@ -537,25 +537,25 @@
     localStorage.removeItem('esstabir_student');
     localStorage.removeItem('esstabir_admin');
     appState.student = null;
-    appState.isAdmin = false;
-    updateNavUI();
-    showSection('home');
-    showToast("تم تسجيل الخروج بنجاح");
+  // دالة موحدة وآمنة للاتصال بسيرفر Google Apps Script دون قيود CORS
+  async function callApi(payload) {
+    const url = `${API_URL}?action=${encodeURIComponent(payload.action)}&payload=${encodeURIComponent(JSON.stringify(payload))}`;
+    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+    return await res.json();
   }
 
   // جلب الكورسات والسيشنز من السيرفر
   async function loadInitialData() {
     showLoading(true);
     try {
-      const res = await fetch(`${API_URL}?action=getInitialData`, { redirect: 'follow' });
-      const data = await res.json();
+      const data = await callApi({ action: 'getInitialData' });
       if (data.status === 'success') {
         appState.courses = data.courses || [];
         appState.sessions = data.sessions || [];
         renderCoursesGrid();
       }
     } catch (e) {
-      showToast("تعذر الاتصال بالسيرفر، يرجى المحاولة مرة أخرى", "error");
+      showToast("تعذر الاتصال بالسيرفر، تأكد من تحديث كود Apps Script", "error");
     }
     showLoading(false);
   }
@@ -644,17 +644,11 @@
 
     showLoading(true);
     try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'enrollCourse',
-          student_id: appState.student.student_id,
-          course_id: courseId
-        })
+      const data = await callApi({
+        action: 'enrollCourse',
+        student_id: appState.student.student_id,
+        course_id: courseId
       });
-      const data = await res.json();
       if (data.status === 'success') {
         closeCourseModal();
         showToast("تم اشتراكك في الكورس بنجاح!");
@@ -714,13 +708,7 @@
     };
 
     try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
+      const data = await callApi(payload);
       if (data.status === 'success') {
         appState.student = data.student;
         localStorage.setItem('esstabir_student', JSON.stringify(data.student));
@@ -742,17 +730,11 @@
     const pass = document.getElementById('admPass').value;
     showLoading(true);
     try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'adminLogin',
-          email: email,
-          password: pass
-        })
+      const data = await callApi({
+        action: 'adminLogin',
+        email: email,
+        password: pass
       });
-      const data = await res.json();
       if (data.status === 'success') {
         appState.isAdmin = true;
         localStorage.setItem('esstabir_admin', 'true');
@@ -763,7 +745,6 @@
         showToast(data.message, "error");
       }
     } catch (err) {
-      // في حال حجب المتصفح لطلب POST من شبكة محلية، نتحقق محلياً كخيار احتياطي آمن
       if (email === "esstabir@gmail.com" && pass === "Esstabir@2026") {
         appState.isAdmin = true;
         localStorage.setItem('esstabir_admin', 'true');
@@ -771,37 +752,8 @@
         showToast("تم تسجيل دخول الإدارة بنجاح");
         openAdminDashboard();
       } else {
-        showToast("بيانات الدخول غير صحيحة أو تعذر الاتصال بالسيرفر", "error");
+        showToast("بيانات الدخول غير صحيحة", "error");
       }
-    }
-    showLoading(false);
-  }
-
-  async function submitAdminAuth(e) {
-    e.preventDefault();
-    showLoading(true);
-    try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'adminLogin',
-          email: document.getElementById('admEmail').value.trim(),
-          password: document.getElementById('admPass').value
-        })
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        appState.isAdmin = true;
-        localStorage.setItem('esstabir_admin', 'true');
-        updateNavUI();
-        showToast("تم تسجيل دخول الإدارة بنجاح");
-        openAdminDashboard();
-      } else {
-        showToast(data.message, "error");
-      }
-    } catch (err) {
-      showToast("خطأ في الاتصال بالسيرفر", "error");
     }
     showLoading(false);
   }
@@ -814,12 +766,7 @@
 
     try {
       if (!appState.courses.length) await loadInitialData();
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'getStudentDashboard', student_id: appState.student.student_id })
-      });
-      const data = await res.json();
+      const data = await callApi({ action: 'getStudentDashboard', student_id: appState.student.student_id });
       const list = document.getElementById('studentEnrollmentsList');
 
       if (!data.enrollments || !data.enrollments.length) {
@@ -963,12 +910,7 @@
 
     showLoading(true);
     try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
+      const data = await callApi(payload);
       if (data.status === 'success') {
         showToast("تم إنشاء الكورس وجدولة السيشنز بنجاح!");
         e.target.reset();
@@ -1001,8 +943,7 @@
   async function loadAdminData() {
     showLoading(true);
     try {
-      const res = await fetch(`${API_URL}?action=getAdminData`);
-      const data = await res.json();
+      const data = await callApi({ action: 'getAdminData' });
       if (data.status === 'success') {
         appState.adminData = data;
         renderAdminEnrollmentsTable();
@@ -1064,17 +1005,12 @@
 
     showLoading(true);
     try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'updateAttendance',
-          enrollment_id: enrollmentId,
-          attended_sessions: attended,
-          total_sessions: totalSessions
-        })
+      const data = await callApi({
+        action: 'updateAttendance',
+        enrollment_id: enrollmentId,
+        attended_sessions: attended,
+        total_sessions: totalSessions
       });
-      const data = await res.json();
       if (data.status === 'success') {
         showToast("تم تحديث سجل الحضور وحالة الشهادة");
         loadAdminData();
