@@ -516,6 +516,33 @@
     }`;
     box.classList.remove('hidden');
     setTimeout(() => box.classList.add('hidden'), 4500);
+  }
+
+  function showSection(secName) {
+    document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+    document.getElementById('sec-' + secName).classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateNavUI() {
+    const logoutBtn = document.getElementById('navLogoutBtn');
+    if (appState.student || appState.isAdmin) {
+      logoutBtn.classList.remove('hidden');
+    } else {
+      logoutBtn.classList.add('hidden');
+    }
+  }
+
+  function logoutAll() {
+    localStorage.removeItem('esstabir_student');
+    localStorage.removeItem('esstabir_admin');
+    appState.student = null;
+    appState.isAdmin = false;
+    updateNavUI();
+    showSection('home');
+    showToast("تم تسجيل الخروج بنجاح");
+  }
+
   // دالة موحدة وآمنة للاتصال بسيرفر Google Apps Script عبر JSONP لتجاوز قيود CORS تماماً
   function callApi(payload) {
     return new Promise((resolve, reject) => {
