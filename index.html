@@ -80,6 +80,13 @@
   // رابط السيرفر الخلفي المربوط بقاعدة بيانات Google Sheets لمنصة اصْطَبِرْ
   // =========================================================================
   const API_URL = "https://script.google.com/macros/s/AKfycbx7rH9-wVnSi1lJQuD1HyOFJtBzMqIw_czP9AYOfGPNmfVv4d0YWvwAY28DQETdZEPM6g/exec";
+
+  // بيانات الدفع المعتمدة لمنصة اصْطَبِرْ (تظهر للطالب عند الحجز المدفوع)
+  const PAYMENT_ACCOUNTS = {
+    InstaPay: "esstabir@instapay  |  01000000000",
+    VodafoneCash: "01000000000 (محفظة فودافون كاش)",
+    BankTransfer: "بنك مصر / البنك الأهلي — تواصل واتساب لتأكيد الآيبان"
+  };
 </script>
 
 <!-- ================= الشريط العلوي (Navbar) ================= -->
@@ -101,7 +108,7 @@
     <!-- أزرار التنقل -->
     <nav class="flex items-center gap-2 sm:gap-3 text-sm">
       <button onclick="showSection('home')" class="px-3.5 py-2 rounded-xl hover:bg-navy-light transition text-ivory font-medium">
-        الرئيسية والكورسات
+        الرئيسية والمنتجات
       </button>
       <button id="navStudentBtn" onclick="handleStudentNav()" class="px-4 py-2 rounded-xl bg-gold text-navy font-bold hover:bg-gold-light transition shadow">
         بوابة الطالب
@@ -126,23 +133,23 @@
 <!-- ================= المحتوى الرئيسي ================= -->
 <main class="flex-grow">
 
-  <!-- 1. الصفحة الرئيسية واستعراض الكورسات (Home & Catalog) -->
+  <!-- 1. الصفحة الرئيسية واستعراض الكورسات والكتيبات (Home & Catalog) -->
   <section id="sec-home" class="page-section">
     <!-- القسم الترحيبي (Hero Section) -->
     <div class="navy-gradient text-ivory py-16 sm:py-24 px-4 border-b-4 border-gold relative overflow-hidden">
       <div class="max-w-4xl mx-auto text-center relative z-10">
         <span class="inline-block px-4 py-1.5 rounded-full bg-gold/15 border border-gold/30 text-gold text-xs mb-5 tracking-wide">
-          بورتال اصْطَبِرْ التعليمي التفاعلي
+          بورتال اصْطَبِرْ التعليمي والرقمي
         </span>
         <h2 class="font-amiri text-3xl sm:text-5xl text-gold font-bold leading-relaxed mb-5">
-          وَإِنْ أَمَاتُوا زَهْرَةً فِي جَوفِكَ، فَبُسْتَانُكَ مَا زَالَ حَيًّا
+          وَإِنْ أَمَاتُوا زَهْرَةً فِي جَوْفِكَ، فَبُسْتَانُكَ مَا زَالَ حَيًّا
         </h2>
         <p class="text-ivory/85 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-9 font-light">
-          مساحة آمنة وممنهجة لتدبر القرآن الكريم، وبناء الوعي المتزن، وتربية الطفل الرباني عبر برامج تدريبية تفاعلية متكاملة من التسجيل وحتى استلام الشهادة.
+          مساحة آمنة وممنهجة لتدبر القرآن الكريم، وبناء الوعي المتزن، وتربية الطفل الرباني عبر كورسات تفاعلية وكتيبات تطبيقية متكاملة.
         </p>
         <div class="flex flex-wrap justify-center gap-4">
           <a href="#coursesList" class="px-8 py-3.5 rounded-xl gold-gradient text-navy font-bold shadow-lg hover:opacity-95 transition">
-            استكشف البرامج والكورسات
+            استكشف البرامج والكتيبات
           </a>
           <button onclick="handleStudentNav()" class="px-8 py-3.5 rounded-xl border border-gold text-gold font-medium hover:bg-gold/10 transition">
             دخول الطالب / إنشاء حساب
@@ -151,30 +158,36 @@
       </div>
     </div>
 
-    <!-- قائمة الكورسات المتاحة -->
+    <!-- قائمة الكورسات والكتيبات المتاحة -->
     <div id="coursesList" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10 border-b border-navy/10 pb-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 border-b border-navy/10 pb-4 gap-4">
         <div>
-          <h3 class="font-amiri text-3xl sm:text-4xl font-bold text-navy">البرامج والكورسات المتاحة</h3>
-          <p class="text-sm text-navy/70 mt-1.5">اختر البرنامج المناسب واستعرض خطة السيشنز المترابطة والمخرجات قبل التسجيل</p>
+          <h3 class="font-amiri text-3xl sm:text-4xl font-bold text-navy">الكورسات والكتيبات المتاحة</h3>
+          <p class="text-sm text-navy/70 mt-1.5">اختر البرنامج التدريبي أو الكتيب الرقمي واستعرض التفاصيل والسعر وآلية الاستلام</p>
         </div>
-        <button onclick="loadInitialData()" class="mt-3 sm:mt-0 text-xs px-3.5 py-2 rounded-lg bg-white border border-navy/15 text-navy hover:bg-navy hover:text-gold transition">
-          ↻ تحديث القائمة
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="filterCatalog('all')" id="flt-all" class="text-xs px-3.5 py-2 rounded-lg bg-navy text-gold font-bold transition">الكل</button>
+          <button onclick="filterCatalog('course')" id="flt-course" class="text-xs px-3.5 py-2 rounded-lg bg-white border border-navy/15 text-navy hover:bg-navy/5 transition">الكورسات والورش</button>
+          <button onclick="filterCatalog('ebook')" id="flt-ebook" class="text-xs px-3.5 py-2 rounded-lg bg-white border border-navy/15 text-navy hover:bg-navy/5 transition">الكتيبات والتجميعات</button>
+          <button onclick="loadInitialData()" class="text-xs px-3 py-2 rounded-lg bg-white border border-navy/15 text-navy hover:bg-navy hover:text-gold transition" title="تحديث">↻</button>
+        </div>
       </div>
 
       <div id="coursesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <!-- يتم تعبئة الكورسات ديناميكياً من Google Sheets -->
+        <!-- يتم تعبئة الكورسات والمنتجات ديناميكياً من Google Sheets -->
       </div>
     </div>
   </section>
 
-  <!-- 2. نافذة تفاصيل الكورس والسيشنز (Course Details Modal) -->
+  <!-- 2. نافذة تفاصيل الكورس / المنتج (Details Modal) -->
   <div id="courseModal" class="hidden fixed inset-0 bg-navy/75 backdrop-blur-sm z-50 overflow-y-auto p-4 flex items-start justify-center">
     <div class="bg-ivory border border-gold/40 rounded-2xl max-w-3xl w-full my-8 shadow-2xl overflow-hidden">
       <div class="navy-gradient p-6 text-ivory flex justify-between items-start">
         <div>
-          <span id="modalCategory" class="text-xs px-3 py-1 rounded-full bg-gold/20 text-gold"></span>
+          <div class="flex items-center gap-2">
+            <span id="modalTypeBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-gold text-navy font-bold"></span>
+            <span id="modalCategory" class="text-xs px-3 py-0.5 rounded-full bg-gold/20 text-gold"></span>
+          </div>
           <h3 id="modalTitle" class="font-amiri text-2xl sm:text-3xl font-bold text-gold mt-2"></h3>
         </div>
         <button onclick="closeCourseModal()" class="text-ivory/70 hover:text-gold text-3xl leading-none">&times;</button>
@@ -183,8 +196,8 @@
       <div class="p-6 space-y-6">
         <p id="modalDesc" class="text-navy/85 text-sm leading-relaxed"></p>
         
-        <!-- إحصائيات الساعات والسيشنز -->
-        <div class="grid grid-cols-3 gap-3 bg-white p-4 rounded-xl border border-navy/10 text-center shadow-sm">
+        <!-- إحصائيات الساعات والسيشنز (تظهر للكورسات والورش) -->
+        <div id="modalCourseStats" class="grid grid-cols-3 gap-3 bg-white p-4 rounded-xl border border-navy/10 text-center shadow-sm">
           <div>
             <span class="block text-xs text-navy/60">إجمالي الساعات</span>
             <strong id="modalHours" class="text-lg text-navy font-bold"></strong>
@@ -202,13 +215,13 @@
         <!-- مخرجات التعلم -->
         <div>
           <h4 class="font-bold text-navy mb-2.5 flex items-center gap-2 text-sm">
-            <span class="text-rosegold text-lg">✦</span> ماذا سيكتسب المتدرب بنهاية الكورس؟
+            <span class="text-rosegold text-lg">✦</span> ماذا ستكتسبين من هذا البرنامج / الكتيب؟
           </h4>
           <ul id="modalOutcomes" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-navy/85 bg-white p-4 rounded-xl border border-navy/10"></ul>
         </div>
 
         <!-- جدول ومحتوى السيشنز المترابطة -->
-        <div>
+        <div id="modalSessionsWrapper">
           <h4 class="font-bold text-navy mb-3 flex items-center gap-2 text-sm">
             <span class="text-rosegold text-lg">✦</span> خطة ومواعيد السيشنز المترابطة
           </h4>
@@ -216,12 +229,65 @@
         </div>
 
         <div class="pt-4 border-t border-navy/10 flex flex-wrap items-center justify-between gap-4">
-          <p class="text-xs text-navy/65">الحضور والتفاعل واستلام الشهادة المعتمدة يتم بالكامل عبر حسابك في البورتال.</p>
+          <div>
+            <span class="text-xs text-navy/60 block">قيمة الاشتراك / الاستثمار:</span>
+            <strong id="modalPriceDisplay" class="text-xl font-bold text-navy"></strong>
+          </div>
           <button id="modalEnrollBtn" class="px-8 py-3 rounded-xl gold-gradient text-navy font-bold shadow-md hover:opacity-95 transition">
-            سجّل في الكورس الآن
+            متابعة الحجز والاستلام
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 2.5 نافذة الدفع وإرسال إيصال التحويل (Payment & Receipt Modal) -->
+  <div id="paymentModal" class="hidden fixed inset-0 bg-navy/80 backdrop-blur-sm z-50 overflow-y-auto p-4 flex items-center justify-center">
+    <div class="bg-white border border-gold/40 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="navy-gradient p-5 text-ivory flex justify-between items-center">
+        <div>
+          <h3 class="font-amiri text-2xl font-bold text-gold">تأكيد الحجز وإرسال إيصال الدفع</h3>
+          <p id="payCourseTitle" class="text-xs text-ivory/80 mt-0.5"></p>
+        </div>
+        <button onclick="closePaymentModal()" class="text-ivory/70 hover:text-gold text-2xl leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="submitPaymentOrder(event)" class="p-6 space-y-4">
+        <div class="bg-ivory p-4 rounded-xl border border-gold/40 flex justify-between items-center">
+          <span class="text-xs font-semibold text-navy">المبلغ المطلوب تحويله:</span>
+          <strong id="payAmountText" class="text-lg font-bold text-navy"></strong>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1.5 text-navy">1. اختاري وسيلة الدفع المناسبة:</label>
+          <select id="payMethodSelect" onchange="updatePaymentAccountInfo()" class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm bg-white focus:border-navy outline-none">
+            <option value="InstaPay">إنستاباي (InstaPay)</option>
+            <option value="VodafoneCash">فودافون كاش / محفظة إلكترونية</option>
+            <option value="BankTransfer">تحويل بنكي (داخل مصر أو من الخارج)</option>
+          </select>
+        </div>
+
+        <!-- بيانات الحساب للتحويل -->
+        <div class="p-3.5 rounded-xl bg-navy/5 border border-navy/10 text-xs space-y-1">
+          <span class="text-navy/60 block">بيانات التحويل المعتمدة:</span>
+          <strong id="payAccountDetails" class="text-navy text-sm font-mono block select-all"></strong>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1.5 text-navy">2. رقم العملية المرجعي أو رقم الهاتف المُحوَّل منه:</label>
+          <input type="text" id="payRefInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm focus:border-navy outline-none" placeholder="مثال: رقم المحفظة 010xxxx أو كود عملية إنستاباي">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1.5 text-navy">3. أرفقي صورة إيصال التحويل (اختياري لتسريع التفعيل):</label>
+          <input type="file" id="payReceiptFile" accept="image/*" class="w-full text-xs text-navy file:ml-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-ivory file:text-navy hover:file:bg-gold/30 border border-navy/15 rounded-xl p-1.5">
+          <p class="text-[11px] text-navy/60 mt-1">سيتم مراجعة الإيصال من الإدارة وتفعيل الكورس أو رابط تحميل الكتيب في حسابك فوراً.</p>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl gold-gradient text-navy font-bold shadow-lg hover:opacity-95 transition">
+          إرسال طلب الحجز والإيصال
+        </button>
+      </form>
     </div>
   </div>
 
@@ -230,7 +296,7 @@
     <div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-gold/30 overflow-hidden">
       <div class="navy-gradient p-6 text-center text-ivory">
         <h3 id="authTitle" class="font-amiri text-2xl sm:text-3xl font-bold text-gold">بوابة الطالب</h3>
-        <p id="authSubtitle" class="text-xs text-ivory/80 mt-1">سجّل دخولك لمتابعة كورساتك ومواعيدك وشهاداتك</p>
+        <p id="authSubtitle" class="text-xs text-ivory/80 mt-1">سجّل دخولك لمتابعة كورساتك ومواعيدك وكتيباتك</p>
       </div>
       
       <!-- نموذج الطالب (دخول / حساب جديد) -->
@@ -289,13 +355,18 @@
         <span class="text-xs text-gold-light">أهلاً بك في مساحتك التعليمية الخاصة</span>
         <h2 id="stdWelcomeName" class="font-amiri text-3xl font-bold text-gold mt-1"></h2>
       </div>
-      <button onclick="showSection('home')" class="px-5 py-2.5 rounded-xl bg-gold text-navy text-sm font-bold hover:bg-gold-light transition shadow">
-        + تصفح كورسات جديدة
-      </button>
+      <div class="flex gap-2.5">
+        <button onclick="openStudentDashboard()" class="px-4 py-2.5 rounded-xl bg-white/10 text-gold text-xs font-bold hover:bg-white/20 transition">
+          ↻ تحديث حالة الطلبات
+        </button>
+        <button onclick="showSection('home')" class="px-5 py-2.5 rounded-xl bg-gold text-navy text-sm font-bold hover:bg-gold-light transition shadow">
+          + تصفح كورسات وكتيبات جديدة
+        </button>
+      </div>
     </div>
 
     <div id="studentEnrollmentsList" class="space-y-6">
-      <!-- كورسات الطالب المسجلة ومواعيدها وشهاداته -->
+      <!-- كورسات وكتيبات الطالب المسجلة وحالة الدفع ومواعيدها -->
     </div>
   </section>
 
@@ -304,27 +375,72 @@
     <div class="flex flex-wrap items-center justify-between gap-4 mb-8 border-b border-navy/10 pb-4">
       <div>
         <h2 class="font-amiri text-3xl font-bold text-navy">لوحة إدارة اصْطَبِرْ | Esstabir</h2>
-        <p class="text-xs text-navy/70 mt-1">إنشاء البرامج التدريبية، جدولة السيشنز المترابطة، ومتابعة الحضور وإصدار الشهادات</p>
+        <p class="text-xs text-navy/70 mt-1">إضافة الكورسات والكتيبات، مراجعة إيصالات الدفع وتفعيل الاشتراكات، وإصدار الشهادات</p>
       </div>
-      <div class="flex gap-2.5">
-        <button onclick="switchAdminTab('create')" id="admTabCreate" class="px-4 py-2.5 rounded-xl bg-navy text-gold text-sm font-semibold shadow">
-          + إنشاء كورس جديد
+      <div class="flex flex-wrap gap-2.5">
+        <button onclick="switchAdminTab('payments')" id="admTabPayments" class="px-4 py-2.5 rounded-xl bg-navy text-gold text-sm font-semibold shadow">
+          💳 مراجعة الإيصالات والمدفوعات
+        </button>
+        <button onclick="switchAdminTab('create')" id="admTabCreate" class="px-4 py-2.5 rounded-xl bg-white border border-navy/20 text-navy text-sm font-semibold">
+          + إضافة كورس / كتيب جديد
         </button>
         <button onclick="switchAdminTab('manage')" id="admTabManage" class="px-4 py-2.5 rounded-xl bg-white border border-navy/20 text-navy text-sm font-semibold">
-          إدارة الطلاب والشهادات
+          الحضور والشهادات
         </button>
       </div>
     </div>
 
-    <!-- التبويب الأول: منشئ الكورسات والجدولة الذكية -->
-    <div id="adminViewCreate" class="bg-white rounded-2xl shadow-lg border border-navy/10 p-6 sm:p-8">
-      <h3 class="font-amiri text-2xl font-bold text-navy mb-6 border-b border-navy/10 pb-3">منشئ الكورسات والجدولة الذكية</h3>
-      <form onsubmit="submitNewCourse(event)" class="space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="md:col-span-2">
-            <label class="block text-xs font-bold mb-1">اسم الكورس / البرنامج التدريبي</label>
-            <input type="text" id="crsTitle" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="مثال: مفاتيح تدبر القرآن وبناء الأثر">
+    <!-- التبويب الأول: مراجعة الإيصالات وتأكيد الدفع -->
+    <div id="adminViewPayments" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-lg border border-navy/10 p-6 overflow-x-auto">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h3 class="font-amiri text-2xl font-bold text-navy">طلبات الحجز وإيصالات الدفع</h3>
+            <p class="text-xs text-navy/65">راجعي الإيصال واضغطي "تأكيد الدفع" ليتم تفعيل الكورس أو رابط تحميل الكتيب للطالبة فوراً</p>
           </div>
+          <button onclick="loadAdminData()" class="text-xs px-3.5 py-2 rounded-lg bg-ivory border border-navy/20 hover:bg-navy hover:text-gold transition">
+            ↻ تحديث الطلبات
+          </button>
+        </div>
+        <table class="w-full text-sm text-right border-collapse">
+          <thead>
+            <tr class="bg-navy text-gold text-xs">
+              <th class="p-3.5 rounded-tr-xl">اسم الطالبة</th>
+              <th class="p-3.5">المنتج / الكورس</th>
+              <th class="p-3.5">السعر</th>
+              <th class="p-3.5">وسيلة الدفع والإيصال</th>
+              <th class="p-3.5">حالة الدفع</th>
+              <th class="p-3.5 rounded-tl-xl">إجراء الإدارة</th>
+            </tr>
+          </thead>
+          <tbody id="adminPaymentsTable" class="divide-y divide-navy/10"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- التبويب الثاني: منشئ الكورسات والكتيبات الرقمية -->
+    <div id="adminViewCreate" class="hidden bg-white rounded-2xl shadow-lg border border-navy/10 p-6 sm:p-8">
+      <h3 class="font-amiri text-2xl font-bold text-navy mb-6 border-b border-navy/10 pb-3">إضافة كورس تدريبي أو كتيب رقمي (PDF)</h3>
+      <form onsubmit="submitNewCourse(event)" class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold mb-1">اسم الكورس أو الكتيب</label>
+            <input type="text" id="crsTitle" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="مثال: مفاتيح الختمات الأربع">
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">نوع المنتج</label>
+            <select id="crsProductType" onchange="toggleProductTypeFields()" class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm bg-white font-semibold text-navy">
+              <option value="course">كورس / ورشة تفاعلية (سيشنز)</option>
+              <option value="ebook">كتيب رقمي / تجميعة (PDF)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">السعر (بالجنيه المصري - اكتب 0 للمجاني)</label>
+            <input type="number" id="crsPrice" min="0" value="150" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm bg-white font-bold text-navy">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold mb-1">المسار / التصنيف</label>
             <select id="crsCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm bg-white">
@@ -333,74 +449,78 @@
               <option value="تَزْكِيَةْ وبناء الوعي">تَزْكِيَةْ وبناء الوعي</option>
             </select>
           </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold mb-1">وصف مختصر للكورس</label>
-          <textarea id="crsDesc" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="نبذة تعريفية عن فكرة البرنامج ولمن يُقدم..."></textarea>
-        </div>
-
-        <!-- حاسبة الساعات والجدولة المترابطة -->
-        <div class="bg-ivory p-5 rounded-2xl border border-gold/40 space-y-4">
-          <h4 class="font-bold text-sm text-navy">1. إعدادات الساعات والسيشنز المترابطة</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-xs font-semibold mb-1">إجمالي ساعات الكورس</label>
-              <input type="number" id="crsTotalHours" min="1" step="0.5" value="8" oninput="recalculateSessions()" required class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">عدد السيشنز (اللقاءات)</label>
-              <input type="number" id="crsSessionsCount" min="1" max="30" value="4" oninput="recalculateSessions()" required class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">مدة كل سيشن (بالدقائق - تُحسب تلقائياً)</label>
-              <input type="number" id="crsSessionDuration" value="120" required class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white font-bold text-navy">
-            </div>
-          </div>
-
-          <!-- مولد المواعيد المترابطة -->
-          <div class="pt-3 border-t border-navy/10 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
-            <div>
-              <label class="block text-xs font-semibold mb-1">تاريخ ووقت السيشن الأول</label>
-              <input type="datetime-local" id="crsStartDate" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">نمط تكرار المواعيد</label>
-              <select id="crsSchedulePattern" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
-                <option value="weekly">أسبوعياً (كل 7 أيام في نفس الموعد)</option>
-                <option value="twice_weekly">مرتين أسبوعياً (كل 3 ثم 4 أيام)</option>
-                <option value="daily">يومياً (مكثف)</option>
-              </select>
-            </div>
-            <button type="button" onclick="generateLinkedSessionsUI()" class="px-4 py-2 rounded-xl bg-navy text-gold text-xs font-bold hover:bg-navy-light transition h-[38px]">
-              ⚡ توليد السيشنز والمواعيد المترابطة
-            </button>
+          <div>
+            <label class="block text-xs font-bold mb-1">رابط ملف الكتيب أو الحقيبة (Google Drive PDF Link)</label>
+            <input type="url" id="crsResourceUrl" class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm bg-white" placeholder="https://drive.google.com/file/d/... (يظهر للطالب بعد الدفع)">
           </div>
         </div>
 
-        <!-- مخرجات الكورس -->
         <div>
-          <label class="block text-xs font-bold mb-1">2. المتدرب هيخرج بإيه؟ (اكتب كل مخرج في سطر مستقل)</label>
-          <textarea id="crsOutcomes" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="القدرة على استخراج الهدايات القرآنية من السور القصيرة&#10;بناء ورد تدبر يومي عملي&#10;تطبيق خطة تربوية قرآنية مع الأبناء"></textarea>
+          <label class="block text-xs font-bold mb-1">البريف والوصف التسويقي للمنتج / الكورس</label>
+          <textarea id="crsDesc" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="اكتبي نبذة جذابة توضح فكرة الكورس أو الكتيب ولمن يُقدم..."></textarea>
         </div>
 
-        <!-- تفاصيل كل سيشن -->
+        <!-- إعدادات الساعات والجدولة المترابطة (تظهر للكورسات والورش فقط) -->
+        <div id="courseScheduleSection" class="space-y-6">
+          <div class="bg-ivory p-5 rounded-2xl border border-gold/40 space-y-4">
+            <h4 class="font-bold text-sm text-navy">1. إعدادات الساعات والسيشنز المترابطة</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold mb-1">إجمالي ساعات الكورس</label>
+                <input type="number" id="crsTotalHours" min="0" step="0.5" value="8" oninput="recalculateSessions()" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">عدد السيشنز (اللقاءات)</label>
+                <input type="number" id="crsSessionsCount" min="1" max="30" value="4" oninput="recalculateSessions()" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">مدة كل سيشن (بالدقائق)</label>
+                <input type="number" id="crsSessionDuration" value="120" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white font-bold text-navy">
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-navy/10 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div>
+                <label class="block text-xs font-semibold mb-1">تاريخ ووقت السيشن الأول</label>
+                <input type="datetime-local" id="crsStartDate" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">نمط تكرار المواعيد</label>
+                <select id="crsSchedulePattern" class="w-full px-3.5 py-2 rounded-xl border border-navy/20 text-sm bg-white">
+                  <option value="weekly">أسبوعياً (كل 7 أيام)</option>
+                  <option value="twice_weekly">مرتين أسبوعياً (كل 3 ثم 4 أيام)</option>
+                  <option value="daily">يومياً (مكثف)</option>
+                </select>
+              </div>
+              <button type="button" onclick="generateLinkedSessionsUI()" class="px-4 py-2 rounded-xl bg-navy text-gold text-xs font-bold hover:bg-navy-light transition h-[38px]">
+                ⚡ توليد السيشنز والمواعيد
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-sm text-navy mb-3">محتوى ومواعيد كل سيشن</h4>
+            <div id="dynamicSessionsBuilder" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- مخرجات الكورس أو محتويات الكتيب -->
         <div>
-          <h4 class="font-bold text-sm text-navy mb-3">3. محتوى ومواعيد كل سيشن (يمكنك تعديل أي سيشن يدوياً)</h4>
-          <div id="dynamicSessionsBuilder" class="space-y-3"></div>
+          <label class="block text-xs font-bold mb-1">ماذا ستستفيد الطالبة؟ / محتويات الكتيب (كل نقطة في سطر مستقل)</label>
+          <textarea id="crsOutcomes" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-navy/20 text-sm" placeholder="القدرة على استخراج الهدايات القرآنية&#10;خطة تطبيقية جاهزة&#10;ملفات قابلة للطباعة"></textarea>
         </div>
 
         <button type="submit" class="w-full sm:w-auto px-10 py-3.5 rounded-xl gold-gradient text-navy font-bold shadow-lg hover:opacity-95 transition">
-          حفظ ونشر الكورس على البورتال
+          حفظ ونشر المنتج / الكورس على البورتال
         </button>
       </form>
     </div>
 
-    <!-- التبويب الثاني: إدارة الطلاب والحضور والشهادات -->
+    <!-- التبويب الثالث: إدارة الحضور والشهادات -->
     <div id="adminViewManage" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-lg border border-navy/10 p-6 overflow-x-auto">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="font-amiri text-2xl font-bold text-navy">سجل اشتراكات الطلاب والحضور والشهادات</h3>
+          <h3 class="font-amiri text-2xl font-bold text-navy">سجل الحضور وإصدار الشهادات (للاشتراكات المفعّلة)</h3>
           <button onclick="loadAdminData()" class="text-xs px-3.5 py-2 rounded-lg bg-ivory border border-navy/20 hover:bg-navy hover:text-gold transition">
             ↻ تحديث البيانات
           </button>
@@ -408,9 +528,8 @@
         <table class="w-full text-sm text-right border-collapse">
           <thead>
             <tr class="bg-navy text-gold text-xs">
-              <th class="p-3.5 rounded-tr-xl">اسم الطالب</th>
-              <th class="p-3.5">البريد / الهاتف</th>
-              <th class="p-3.5">الكورس المسجل</th>
+              <th class="p-3.5 rounded-tr-xl">اسم الطالبة</th>
+              <th class="p-3.5">الكورس</th>
               <th class="p-3.5">تسجيل الحضور (اضغط على رقم السيشن)</th>
               <th class="p-3.5">النسبة</th>
               <th class="p-3.5 rounded-tl-xl">حالة الشهادة</th>
@@ -423,6 +542,20 @@
   </section>
 
 </main>
+
+<!-- ================= نافذة معاينة صورة الإيصال للإدارة ================= -->
+<div id="receiptPreviewModal" class="hidden fixed inset-0 bg-navy/85 z-50 p-4 flex items-center justify-center">
+  <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+    <div class="navy-gradient p-4 text-ivory flex justify-between items-center">
+      <span class="text-sm font-bold text-gold">معاينة إيصال الدفع المرفق</span>
+      <button onclick="document.getElementById('receiptPreviewModal').classList.add('hidden')" class="text-2xl leading-none text-ivory/80 hover:text-gold">&times;</button>
+    </div>
+    <div class="p-5 text-center space-y-4">
+      <p id="receiptRefText" class="text-xs font-bold text-navy bg-ivory p-3 rounded-xl border border-navy/10"></p>
+      <img id="receiptImgElement" src="" alt="إيصال الدفع" class="max-h-96 mx-auto rounded-xl border border-navy/15 hidden">
+    </div>
+  </div>
+</div>
 
 <!-- ================= نافذة الشهادة المعتمدة القابلة للطباعة ================= -->
 <div id="certificateModal" class="hidden fixed inset-0 bg-navy/80 z-50 overflow-y-auto p-4 flex items-center justify-center">
@@ -439,7 +572,6 @@
       </div>
     </div>
 
-    <!-- إطار الشهادة -->
     <div id="certificatePrintArea" class="p-8 sm:p-14 bg-ivory text-navy relative border-[12px] border-double border-navy m-2">
       <div class="border-2 border-gold p-6 sm:p-10 text-center relative">
         <div class="mb-4">
@@ -449,9 +581,9 @@
 
         <div class="my-6">
           <span class="px-5 py-1.5 rounded-full bg-navy text-gold text-xs font-semibold">شهادة إتمام واجتياز برنامج تدريبي</span>
-          <p class="text-sm text-navy/80 mt-5">تشهد منصة <strong>اصْطَبِرْ التعليمية</strong> بأن المتدرب/ة:</p>
+          <p class="text-sm text-navy/80 mt-5">تشهد منصة <strong>اصْطَبِرْ التعليمية</strong> بأن المتدربة:</p>
           <h3 id="certStudentName" class="font-amiri text-3xl sm:text-4xl font-bold text-navy my-3 border-b-2 border-gold inline-block px-8 pb-1"></h3>
-          <p class="text-sm text-navy/80 mt-2">قد أتمّ بنجاح متطلبات الحضور والتفاعل في البرنامج التدريبي:</p>
+          <p class="text-sm text-navy/80 mt-2">قد أتمّت بنجاح متطلبات الحضور والتفاعل في البرنامج التدريبي:</p>
           <h4 id="certCourseName" class="font-amiri text-2xl sm:text-3xl font-bold text-rosegold my-3"></h4>
           <p id="certDetails" class="text-xs text-navy/75"></p>
         </div>
@@ -491,6 +623,8 @@
   let appState = {
     courses: [],
     sessions: [],
+    catalogFilter: 'all',
+    selectedCourseForPayment: null,
     student: JSON.parse(localStorage.getItem('esstabir_student') || 'null'),
     isAdmin: localStorage.getItem('esstabir_admin') === 'true',
     studentAuthMode: 'login',
@@ -501,6 +635,7 @@
     updateNavUI();
     recalculateSessions();
     generateLinkedSessionsUI();
+    updatePaymentAccountInfo();
     loadInitialData();
   });
 
@@ -543,13 +678,12 @@
     showToast("تم تسجيل الخروج بنجاح");
   }
 
-  // دالة موحدة وآمنة للاتصال بسيرفر Google Apps Script عبر JSONP لتجاوز قيود CORS تماماً
+  // الاتصال الموحد بالسيرفر عبر JSONP
   function callApi(payload) {
     return new Promise((resolve, reject) => {
       const callbackName = 'esstabir_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
       const script = document.createElement('script');
       
-      // مهلة زمنية للاتصال (15 ثانية)
       const timeoutId = setTimeout(() => {
         cleanup();
         reject(new Error('انتهت مهلة الاتصال بالسيرفر'));
@@ -577,7 +711,6 @@
     });
   }
 
-  // جلب الكورسات والسيشنز من السيرفر
   async function loadInitialData() {
     showLoading(true);
     try {
@@ -593,72 +726,117 @@
     showLoading(false);
   }
 
+  function filterCatalog(type) {
+    appState.catalogFilter = type;
+    ['all', 'course', 'ebook'].forEach(t => {
+      const btn = document.getElementById('flt-' + t);
+      btn.className = `text-xs px-3.5 py-2 rounded-lg transition ${
+        t === type ? 'bg-navy text-gold font-bold' : 'bg-white border border-navy/15 text-navy hover:bg-navy/5'
+      }`;
+    });
+    renderCoursesGrid();
+  }
+
   function renderCoursesGrid() {
     const grid = document.getElementById('coursesGrid');
-    if (!appState.courses.length) {
-      grid.innerHTML = `<div class="col-span-full text-center py-14 bg-white rounded-2xl border border-navy/10 text-navy/60">لا توجد كورسات منشورة حالياً.. ترقبوا انطلاق أولى الدفعات قريباً!</div>`;
+    const filtered = appState.courses.filter(c => {
+      if (appState.catalogFilter === 'all') return true;
+      return (c.product_type || 'course') === appState.catalogFilter;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="col-span-full text-center py-14 bg-white rounded-2xl border border-navy/10 text-navy/60">لا توجد عناصر منشورة في هذا القسم حالياً.. ترقبوا الإطلاق قريباً!</div>`;
       return;
     }
 
-    grid.innerHTML = appState.courses.map(c => `
-      <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition border border-navy/10 overflow-hidden flex flex-col justify-between">
-        <div>
-          <div class="navy-gradient p-5 text-ivory">
-            <span class="text-[11px] px-3 py-1 rounded-full bg-gold/20 text-gold">${c.category}</span>
-            <h4 class="font-amiri text-2xl font-bold text-gold mt-2.5 leading-snug">${c.title}</h4>
-          </div>
-          <div class="p-5 space-y-4">
-            <p class="text-xs text-navy/80 line-clamp-3 leading-relaxed">${c.description}</p>
-            <div class="flex justify-between text-xs bg-ivory p-3.5 rounded-xl border border-navy/5">
-              <span>⏱️ <strong>${c.total_hours}</strong> ساعات</span>
-              <span>📚 <strong>${c.sessions_count}</strong> سيشنز</span>
-              <span>⏳ <strong>${c.session_duration}</strong> د/سيشن</span>
+    grid.innerHTML = filtered.map(c => {
+      const isEbook = c.product_type === 'ebook';
+      const price = Number(c.price || 0);
+      const priceLabel = price === 0 ? 'مجاني 100%' : `${price} ج.م`;
+
+      return `
+        <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition border border-navy/10 overflow-hidden flex flex-col justify-between">
+          <div>
+            <div class="navy-gradient p-5 text-ivory">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] px-3 py-0.5 rounded-full bg-gold/20 text-gold">${c.category}</span>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full ${isEbook ? 'bg-rosegold text-navy font-bold' : 'bg-white/15 text-ivory'}">
+                  ${isEbook ? '📖 كتيب PDF' : '🎓 كورس تفاعلي'}
+                </span>
+              </div>
+              <h4 class="font-amiri text-2xl font-bold text-gold mt-3 leading-snug">${c.title}</h4>
+            </div>
+            <div class="p-5 space-y-4">
+              <p class="text-xs text-navy/80 line-clamp-3 leading-relaxed">${c.description}</p>
+              ${isEbook 
+                ? `<div class="text-xs bg-ivory p-3.5 rounded-xl border border-navy/5 flex justify-between items-center">
+                    <span>📄 صيغة PDF عالية الجودة</span>
+                    <strong class="text-navy text-sm">${priceLabel}</strong>
+                   </div>`
+                : `<div class="flex justify-between items-center text-xs bg-ivory p-3.5 rounded-xl border border-navy/5">
+                    <span>⏱️ <strong>${c.total_hours}</strong> ساعات</span>
+                    <span>📚 <strong>${c.sessions_count}</strong> سيشنز</span>
+                    <strong class="text-navy text-sm">${priceLabel}</strong>
+                   </div>`
+              }
             </div>
           </div>
+          <div class="px-5 pb-5">
+            <button onclick="openCourseDetails('${c.course_id}')" class="w-full py-3 rounded-xl border-2 border-navy text-navy font-bold text-xs hover:bg-navy hover:text-gold transition">
+              ${isEbook ? 'التفاصيل وطلب الكتيب' : 'التفاصيل ومواعيد السيشنز والحجز'}
+            </button>
+          </div>
         </div>
-        <div class="px-5 pb-5">
-          <button onclick="openCourseDetails('${c.course_id}')" class="w-full py-3 rounded-xl border-2 border-navy text-navy font-bold text-xs hover:bg-navy hover:text-gold transition">
-            التفاصيل ومواعيد السيشنز والتسجيل
-          </button>
-        </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function openCourseDetails(courseId) {
     const course = appState.courses.find(c => c.course_id === courseId);
     if (!course) return;
 
-    const courseSessions = appState.sessions
-      .filter(s => s.course_id === courseId)
-      .sort((a, b) => Number(a.session_number) - Number(b.session_number));
+    const isEbook = course.product_type === 'ebook';
+    const price = Number(course.price || 0);
 
+    document.getElementById('modalTypeBadge').textContent = isEbook ? 'كتيب رقمي (PDF)' : 'برنامج تدريبي تفاعلي';
     document.getElementById('modalCategory').textContent = course.category;
     document.getElementById('modalTitle').textContent = course.title;
     document.getElementById('modalDesc').textContent = course.description;
-    document.getElementById('modalHours').textContent = course.total_hours + " ساعة";
-    document.getElementById('modalSessionsCount').textContent = course.sessions_count + " لقاءات";
-    document.getElementById('modalSessionDur').textContent = course.session_duration + " دقيقة";
+    document.getElementById('modalPriceDisplay').textContent = price === 0 ? 'مجاني بالكامل' : `${price} جنيه مصري`;
+
+    document.getElementById('modalCourseStats').classList.toggle('hidden', isEbook);
+    document.getElementById('modalSessionsWrapper').classList.toggle('hidden', isEbook);
+
+    if (!isEbook) {
+      const courseSessions = appState.sessions
+        .filter(s => s.course_id === courseId)
+        .sort((a, b) => Number(a.session_number) - Number(b.session_number));
+
+      document.getElementById('modalHours').textContent = course.total_hours + " ساعة";
+      document.getElementById('modalSessionsCount').textContent = course.sessions_count + " لقاءات";
+      document.getElementById('modalSessionDur').textContent = course.session_duration + " دقيقة";
+
+      document.getElementById('modalSessionsList').innerHTML = courseSessions.map(s => `
+        <div class="bg-white p-3.5 rounded-xl border border-navy/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold text-rosegold">السيشن ${s.session_number}:</span>
+            <strong class="text-sm text-navy">${s.title}</strong>
+            <p class="text-xs text-navy/70 mt-0.5">${s.content}</p>
+          </div>
+          <div class="text-xs bg-ivory px-3 py-1.5 rounded-lg border border-gold/30 text-navy shrink-0">
+            📅 ${formatDateTime(s.date_time)}
+          </div>
+        </div>
+      `).join('');
+    }
 
     let outcomes = [];
     try { outcomes = JSON.parse(course.outcomes); } catch(e) { outcomes = [course.outcomes]; }
     document.getElementById('modalOutcomes').innerHTML = outcomes.map(o => `<li class="flex items-start gap-2"><span class="text-gold font-bold">✓</span><span>${o}</span></li>`).join('');
 
-    document.getElementById('modalSessionsList').innerHTML = courseSessions.map(s => `
-      <div class="bg-white p-3.5 rounded-xl border border-navy/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <span class="text-xs font-bold text-rosegold">السيشن ${s.session_number}:</span>
-          <strong class="text-sm text-navy">${s.title}</strong>
-          <p class="text-xs text-navy/70 mt-0.5">${s.content}</p>
-        </div>
-        <div class="text-xs bg-ivory px-3 py-1.5 rounded-lg border border-gold/30 text-navy shrink-0">
-          📅 ${formatDateTime(s.date_time)}
-        </div>
-      </div>
-    `).join('');
-
     const enrollBtn = document.getElementById('modalEnrollBtn');
-    enrollBtn.onclick = () => enrollInCourse(courseId);
+    enrollBtn.textContent = price === 0 ? 'احصلي عليه مجاناً الآن' : 'متابعة الحجز والدفع';
+    enrollBtn.onclick = () => initiateEnrollment(course);
 
     document.getElementById('courseModal').classList.remove('hidden');
   }
@@ -667,30 +845,109 @@
     document.getElementById('courseModal').classList.add('hidden');
   }
 
-  async function enrollInCourse(courseId) {
+  function initiateEnrollment(course) {
     if (!appState.student) {
       closeCourseModal();
       handleStudentNav();
-      showToast("يرجى تسجيل الدخول أو إنشاء حساب طالب أولاً للاشتراك في الكورس");
+      showToast("يرجى تسجيل الدخول أو إنشاء حساب طالب أولاً لإتمام الطلب");
       return;
     }
 
+    const price = Number(course.price || 0);
+    closeCourseModal();
+
+    if (price === 0) {
+      // تفعيل مجاني مباشر
+      completeEnrollmentApi(course.course_id, 'مجاني', 'تفعيل مجاني تلقائي');
+    } else {
+      // فتح نافذة الدفع وإرفاق الإيصال
+      appState.selectedCourseForPayment = course;
+      document.getElementById('payCourseTitle').textContent = course.title;
+      document.getElementById('payAmountText').textContent = `${price} جنيه مصري`;
+      document.getElementById('payRefInput').value = '';
+      document.getElementById('payReceiptFile').value = '';
+      updatePaymentAccountInfo();
+      document.getElementById('paymentModal').classList.remove('hidden');
+    }
+  }
+
+  function closePaymentModal() {
+    document.getElementById('paymentModal').classList.add('hidden');
+  }
+
+  function updatePaymentAccountInfo() {
+    const method = document.getElementById('payMethodSelect').value;
+    document.getElementById('payAccountDetails').textContent = PAYMENT_ACCOUNTS[method] || '';
+  }
+
+  // ضغط صورة الإيصال قبل إرسالها لضمان سرعة الحفظ في قاعدة البيانات
+  function compressReceiptImage(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 450;
+          const scale = Math.min(1, maxWidth / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.6));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function submitPaymentOrder(e) {
+    e.preventDefault();
+    if (!appState.selectedCourseForPayment) return;
+
+    const method = document.getElementById('payMethodSelect').value;
+    const refText = document.getElementById('payRefInput').value.trim();
+    const fileInput = document.getElementById('payReceiptFile');
+
+    showLoading(true);
+    let proofPayload = `مرجع التحويل: ${refText}`;
+
+    if (fileInput.files && fileInput.files[0]) {
+      try {
+        const compressedBase64 = await compressReceiptImage(fileInput.files[0]);
+        proofPayload = `${refText} || IMG:${compressedBase64}`;
+      } catch (err) {
+        console.warn("تعذر ضغط الصورة، سيتم إرسال رقم المرجع فقط");
+      }
+    }
+
+    closePaymentModal();
+    await completeEnrollmentApi(appState.selectedCourseForPayment.course_id, method, proofPayload);
+  }
+
+  async function completeEnrollmentApi(courseId, paymentMethod, paymentProof) {
     showLoading(true);
     try {
       const data = await callApi({
         action: 'enrollCourse',
         student_id: appState.student.student_id,
-        course_id: courseId
+        course_id: courseId,
+        payment_method: paymentMethod,
+        payment_proof: paymentProof
       });
       if (data.status === 'success') {
-        closeCourseModal();
-        showToast("تم اشتراكك في الكورس بنجاح!");
+        if (data.payment_status === 'approved') {
+          showToast("تم تفعيل اشتراكك بنجاح! يمكنك البدء الآن.");
+        } else {
+          showToast("تم استلام طلبك وإيصال الدفع بنجاح! جاري المراجعة والتفعيل من الإدارة.");
+        }
         openStudentDashboard();
       } else {
         showToast(data.message || "حدث خطأ", "error");
       }
     } catch (e) {
-      showToast("تعذر إتمام الاشتراك", "error");
+      showToast("تعذر إتمام الطلب، يرجى المحاولة مرة أخرى", "error");
     }
     showLoading(false);
   }
@@ -700,7 +957,7 @@
       openStudentDashboard();
     } else {
       document.getElementById('authTitle').textContent = "بوابة الطالب";
-      document.getElementById('authSubtitle').textContent = "سجّل دخولك لمتابعة كورساتك ومواعيدك وشهاداتك";
+      document.getElementById('authSubtitle').textContent = "سجّل دخولك لمتابعة كورساتك ومواعيدك وكتيباتك";
       document.getElementById('studentAuthForm').classList.remove('hidden');
       document.getElementById('adminAuthForm').classList.add('hidden');
       showSection('auth');
@@ -791,7 +1048,7 @@
     showLoading(false);
   }
 
-  // لوحة تحكم الطالب وعرض كورساته ومواعيده وشهاداته
+  // لوحة تحكم الطالب وعرض كورساته وكتيباته وحالة الدفع
   async function openStudentDashboard() {
     showSection('student');
     document.getElementById('stdWelcomeName').textContent = appState.student.full_name;
@@ -804,12 +1061,51 @@
 
       if (!data.enrollments || !data.enrollments.length) {
         list.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center border border-navy/10">
-          <p class="text-navy/70 mb-4">لم تشترك في أي كورس بعد.</p>
-          <button onclick="showSection('home')" class="px-6 py-2.5 rounded-xl gold-gradient text-navy font-bold text-sm">استكشف الكورسات المتاحة</button>
+          <p class="text-navy/70 mb-4">لم تشتركي في أي كورس أو تطلبي أي كتيب بعد.</p>
+          <button onclick="showSection('home')" class="px-6 py-2.5 rounded-xl gold-gradient text-navy font-bold text-sm">استكشفي البرامج والكتيبات</button>
         </div>`;
       } else {
         list.innerHTML = data.enrollments.map(en => {
-          const course = appState.courses.find(c => c.course_id === en.course_id) || { title: "كورس", sessions_count: 0 };
+          const course = appState.courses.find(c => c.course_id === en.course_id) || { title: "برنامج / كتيب", sessions_count: 0 };
+          const isApproved = (en.payment_status || 'approved') === 'approved';
+          const isRejected = en.payment_status === 'rejected';
+          const isEbook = course.product_type === 'ebook';
+
+          // حالة قيد المراجعة
+          if (!isApproved) {
+            return `
+              <div class="bg-white rounded-2xl shadow-md border ${isRejected ? 'border-red-300' : 'border-gold'} overflow-hidden p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span class="text-xs px-3 py-1 rounded-full ${isRejected ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'} font-bold">
+                    ${isRejected ? '❌ تعذر تأكيد الإيصال — يرجى التواصل مع الإدارة' : '⏳ قيد مراجعة إيصال الدفع والتفعيل'}
+                  </span>
+                  <h3 class="font-amiri text-2xl font-bold text-navy mt-2">${course.title}</h3>
+                  <p class="text-xs text-navy/65 mt-1">وسيلة الدفع: ${en.payment_method || 'تحويل'} — سيتم فتح المحتوى تلقائياً فور اعتماد الإدارة.</p>
+                </div>
+              </div>
+            `;
+          }
+
+          // إذا كان كتيب رقمي PDF ومفعّل
+          if (isEbook) {
+            return `
+              <div class="bg-white rounded-2xl shadow-md border border-navy/10 overflow-hidden p-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span class="text-xs px-3 py-1 rounded-full bg-green-100 text-green-800 font-bold">✓ مفعّل وجاهز للتحميل</span>
+                  <h3 class="font-amiri text-2xl font-bold text-navy mt-2">${course.title}</h3>
+                  <p class="text-xs text-navy/70 mt-1">نسختك الرقمية المعتمدة من منصة اصْطَبِرْ.</p>
+                </div>
+                <div>
+                  ${course.resource_url 
+                    ? `<a href="${course.resource_url}" target="_blank" class="inline-block px-6 py-3 rounded-xl gold-gradient text-navy font-bold text-xs shadow hover:opacity-95">📥 تحميل / فتح الكتيب (PDF)</a>`
+                    : `<span class="text-xs text-navy/60">سيتم إرفاق رابط التحميل قريباً</span>`
+                  }
+                </div>
+              </div>
+            `;
+          }
+
+          // إذا كان كورس تدريبي ومفعّل
           const sessions = appState.sessions.filter(s => s.course_id === en.course_id).sort((a, b) => a.session_number - b.session_number);
           let attended = [];
           try { attended = JSON.parse(en.attended_sessions); } catch(e) {}
@@ -821,10 +1117,11 @@
                   <h3 class="font-amiri text-2xl font-bold text-navy">${course.title}</h3>
                   <p class="text-xs text-navy/70 mt-1">نسبة الحضور الحالية: <strong class="text-navy">${en.attendance_rate}%</strong> (${attended.length} من ${course.sessions_count} سيشنز)</p>
                 </div>
-                <div>
+                <div class="flex flex-wrap gap-2">
+                  ${course.resource_url ? `<a href="${course.resource_url}" target="_blank" class="px-4 py-2.5 rounded-xl bg-navy text-gold text-xs font-bold">📚 حقيبة المادة العلمية</a>` : ''}
                   ${en.certificate_issued === 'YES' 
                     ? `<button onclick="openCertificate('${appState.student.full_name}', '${course.title}', '${course.total_hours}', '${en.certificate_code}')" class="px-5 py-2.5 rounded-xl gold-gradient text-navy font-bold text-xs shadow hover:opacity-95">🎓 عرض وتحميل الشهادة المعتمدة</button>`
-                    : `<span class="text-xs px-3 py-1.5 rounded-lg bg-navy/5 text-navy/70">تُصدر الشهادة تلقائياً عند إتمام 75% من الحضور</span>`
+                    : `<span class="text-xs px-3 py-2 rounded-lg bg-navy/5 text-navy/70">تُصدر الشهادة عند إتمام 75% من الحضور</span>`
                   }
                 </div>
               </div>
@@ -858,7 +1155,11 @@
     showLoading(false);
   }
 
-  // حاسبة الساعات والجدولة المترابطة في لوحة الإدارة
+  function toggleProductTypeFields() {
+    const isEbook = document.getElementById('crsProductType').value === 'ebook';
+    document.getElementById('courseScheduleSection').classList.toggle('hidden', isEbook);
+  }
+
   function recalculateSessions() {
     const hours = parseFloat(document.getElementById('crsTotalHours').value) || 0;
     const count = parseInt(document.getElementById('crsSessionsCount').value) || 1;
@@ -890,13 +1191,13 @@
         <div class="p-4 rounded-xl bg-ivory border border-navy/15 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <div class="md:col-span-1 font-bold text-navy text-xs text-center bg-gold/30 py-2 rounded-lg">سيشن ${i}</div>
           <div class="md:col-span-4">
-            <input type="text" class="sess-title w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white" required placeholder="عنوان السيشن ${i}">
+            <input type="text" class="sess-title w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white" placeholder="عنوان السيشن ${i}">
           </div>
           <div class="md:col-span-4">
-            <input type="text" class="sess-content w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white" required placeholder="محتوى ومحاور السيشن ${i}">
+            <input type="text" class="sess-content w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white" placeholder="محتوى ومحاور السيشن ${i}">
           </div>
           <div class="md:col-span-3">
-            <input type="datetime-local" value="${dateStr}" class="sess-date w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white" required>
+            <input type="datetime-local" value="${dateStr}" class="sess-date w-full px-3 py-2 rounded-lg border border-navy/20 text-xs bg-white">
           </div>
           <div class="md:col-span-12">
             <input type="url" class="sess-link w-full px-3 py-1.5 rounded-lg border border-navy/10 text-xs bg-white" placeholder="رابط قاعة البث (Zoom / Google Meet) للسيشن ${i} - اختياري">
@@ -909,19 +1210,26 @@
 
   async function submitNewCourse(e) {
     e.preventDefault();
-    const titles = document.querySelectorAll('.sess-title');
-    const contents = document.querySelectorAll('.sess-content');
-    const dates = document.querySelectorAll('.sess-date');
-    const links = document.querySelectorAll('.sess-link');
-
+    const productType = document.getElementById('crsProductType').value;
+    const isEbook = productType === 'ebook';
     const sessionsArr = [];
-    for (let i = 0; i < titles.length; i++) {
-      sessionsArr.push({
-        title: titles[i].value.trim(),
-        content: contents[i].value.trim(),
-        date_time: dates[i].value,
-        meeting_link: links[i].value.trim()
-      });
+
+    if (!isEbook) {
+      const titles = document.querySelectorAll('.sess-title');
+      const contents = document.querySelectorAll('.sess-content');
+      const dates = document.querySelectorAll('.sess-date');
+      const links = document.querySelectorAll('.sess-link');
+
+      for (let i = 0; i < titles.length; i++) {
+        if (titles[i].value.trim()) {
+          sessionsArr.push({
+            title: titles[i].value.trim(),
+            content: contents[i].value.trim(),
+            date_time: dates[i].value,
+            meeting_link: links[i].value.trim()
+          });
+        }
+      }
     }
 
     const outcomesArr = document.getElementById('crsOutcomes').value
@@ -932,11 +1240,14 @@
     const payload = {
       action: 'createCourse',
       title: document.getElementById('crsTitle').value.trim(),
+      product_type: productType,
+      price: document.getElementById('crsPrice').value,
+      resource_url: document.getElementById('crsResourceUrl').value.trim(),
       category: document.getElementById('crsCategory').value,
       description: document.getElementById('crsDesc').value.trim(),
-      total_hours: document.getElementById('crsTotalHours').value,
-      sessions_count: sessionsArr.length,
-      session_duration: document.getElementById('crsSessionDuration').value,
+      total_hours: isEbook ? 0 : document.getElementById('crsTotalHours').value,
+      sessions_count: isEbook ? 0 : sessionsArr.length,
+      session_duration: isEbook ? 0 : document.getElementById('crsSessionDuration').value,
       outcomes: outcomesArr,
       sessions: sessionsArr
     };
@@ -945,8 +1256,9 @@
     try {
       const data = await callApi(payload);
       if (data.status === 'success') {
-        showToast("تم إنشاء الكورس وجدولة السيشنز بنجاح!");
+        showToast("تم نشر المنتج / الكورس بنجاح على البورتال!");
         e.target.reset();
+        toggleProductTypeFields();
         recalculateSessions();
         generateLinkedSessionsUI();
         loadInitialData();
@@ -954,23 +1266,25 @@
         showToast(data.message, "error");
       }
     } catch (err) {
-      showToast("تعذر حفظ الكورس", "error");
+      showToast("تعذر الحفظ، تأكدي من الاتصال", "error");
     }
     showLoading(false);
   }
 
   function switchAdminTab(tab) {
-    const isCreate = tab === 'create';
-    document.getElementById('adminViewCreate').classList.toggle('hidden', !isCreate);
-    document.getElementById('adminViewManage').classList.toggle('hidden', isCreate);
-    document.getElementById('admTabCreate').className = `px-4 py-2.5 rounded-xl text-sm font-semibold ${isCreate ? 'bg-navy text-gold shadow' : 'bg-white border border-navy/20 text-navy'}`;
-    document.getElementById('admTabManage').className = `px-4 py-2.5 rounded-xl text-sm font-semibold ${!isCreate ? 'bg-navy text-gold shadow' : 'bg-white border border-navy/20 text-navy'}`;
-    if (!isCreate) loadAdminData();
+    ['payments', 'create', 'manage'].forEach(t => {
+      const isActive = t === tab;
+      document.getElementById('adminView' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', !isActive);
+      document.getElementById('admTab' + t.charAt(0).toUpperCase() + t.slice(1)).className = `px-4 py-2.5 rounded-xl text-sm font-semibold ${
+        isActive ? 'bg-navy text-gold shadow' : 'bg-white border border-navy/20 text-navy'
+      }`;
+    });
+    if (tab !== 'create') loadAdminData();
   }
 
   async function openAdminDashboard() {
     showSection('admin');
-    loadAdminData();
+    switchAdminTab('payments');
   }
 
   async function loadAdminData() {
@@ -979,6 +1293,7 @@
       const data = await callApi({ action: 'getAdminData' });
       if (data.status === 'success') {
         appState.adminData = data;
+        renderAdminPaymentsTable();
         renderAdminEnrollmentsTable();
       }
     } catch (e) {
@@ -987,17 +1302,99 @@
     showLoading(false);
   }
 
-  function renderAdminEnrollmentsTable() {
+  function renderAdminPaymentsTable() {
     const { courses, students, enrollments } = appState.adminData;
-    const tbody = document.getElementById('adminEnrollmentsTable');
+    const tbody = document.getElementById('adminPaymentsTable');
 
     if (!enrollments.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-navy/60">لا يوجد طلاب مسجلون في الكورسات حتى الآن.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-navy/60">لا توجد طلبات حجز أو إيصالات دفع حتى الآن.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = enrollments.map(en => {
-      const st = students.find(s => s.student_id === en.student_id) || { full_name: 'طالب', email: '', phone: '' };
+    tbody.innerHTML = enrollments.slice().reverse().map(en => {
+      const st = students.find(s => s.student_id === en.student_id) || { full_name: 'طالبة', phone: '' };
+      const cr = courses.find(c => c.course_id === en.course_id) || { title: 'منتج / كورس', price: 0 };
+      const status = en.payment_status || 'approved';
+      const proof = String(en.payment_proof || '');
+      const hasImg = proof.includes('IMG:');
+
+      let statusBadge = `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">⏳ قيد المراجعة</span>`;
+      if (status === 'approved') statusBadge = `<span class="px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-xs font-bold">✓ مفعّل</span>`;
+      if (status === 'rejected') statusBadge = `<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-bold">✕ مرفوض</span>`;
+
+      return `
+        <tr class="hover:bg-ivory/50">
+          <td class="p-3.5 font-bold text-navy">${st.full_name}<br><span class="text-[11px] font-normal text-navy/60">${st.phone || ''}</span></td>
+          <td class="p-3.5 text-xs font-medium">${cr.title}</td>
+          <td class="p-3.5 text-xs font-bold">${Number(cr.price || 0) === 0 ? 'مجاني' : cr.price + ' ج.م'}</td>
+          <td class="p-3.5 text-xs">
+            <span class="font-semibold text-navy">${en.payment_method || '-'}</span>
+            <button onclick="viewReceiptProof('${en.enrollment_id}')" class="block mt-1 text-[11px] underline text-rosegold hover:text-navy">
+              ${hasImg ? '🖼️ عرض صورة الإيصال والمرجع' : '📄 عرض رقم المرجع'}
+            </button>
+          </td>
+          <td class="p-3.5">${statusBadge}</td>
+          <td class="p-3.5 text-xs space-x-1 space-x-reverse">
+            ${status !== 'approved' ? `<button onclick="changePaymentStatus('${en.enrollment_id}', 'approved')" class="px-3 py-1.5 rounded-lg bg-green-600 text-white font-bold hover:bg-green-700">✓ تأكيد وتفعيل</button>` : ''}
+            ${status === 'pending' ? `<button onclick="changePaymentStatus('${en.enrollment_id}', 'rejected')" class="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-800 hover:bg-red-200">رفض</button>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function viewReceiptProof(enrollmentId) {
+    const en = appState.adminData.enrollments.find(e => e.enrollment_id === enrollmentId);
+    if (!en) return;
+    const proof = String(en.payment_proof || 'لا توجد تفاصيل');
+    const imgEl = document.getElementById('receiptImgElement');
+    const refEl = document.getElementById('receiptRefText');
+
+    if (proof.includes('IMG:')) {
+      const parts = proof.split('|| IMG:');
+      refEl.textContent = "بيانات التحويل: " + parts[0];
+      imgEl.src = parts[1].trim();
+      imgEl.classList.remove('hidden');
+    } else {
+      refEl.textContent = proof;
+      imgEl.classList.add('hidden');
+    }
+    document.getElementById('receiptPreviewModal').classList.remove('hidden');
+  }
+
+  async function changePaymentStatus(enrollmentId, newStatus) {
+    showLoading(true);
+    try {
+      const data = await callApi({
+        action: 'updatePaymentStatus',
+        enrollment_id: enrollmentId,
+        payment_status: newStatus
+      });
+      if (data.status === 'success') {
+        showToast(newStatus === 'approved' ? "تم تأكيد الدفع وتفعيل المحتوى للطالبة!" : "تم تحديث حالة الطلب");
+        loadAdminData();
+      }
+    } catch (e) {
+      showToast("تعذر تحديث حالة الدفع", "error");
+    }
+    showLoading(false);
+  }
+
+  function renderAdminEnrollmentsTable() {
+    const { courses, students, enrollments } = appState.adminData;
+    const tbody = document.getElementById('adminEnrollmentsTable');
+    const activeCoursesEnrollments = enrollments.filter(en => {
+      const cr = courses.find(c => c.course_id === en.course_id);
+      return (en.payment_status || 'approved') === 'approved' && cr && cr.product_type !== 'ebook';
+    });
+
+    if (!activeCoursesEnrollments.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-navy/60">لا يوجد اشتراكات مفعّلة في الكورسات التفاعلية حالياً.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = activeCoursesEnrollments.map(en => {
+      const st = students.find(s => s.student_id === en.student_id) || { full_name: 'طالبة' };
       const cr = courses.find(c => c.course_id === en.course_id) || { title: 'كورس', sessions_count: 1 };
       let attended = [];
       try { attended = JSON.parse(en.attended_sessions); } catch(e) {}
@@ -1011,7 +1408,6 @@
       return `
         <tr class="hover:bg-ivory/50">
           <td class="p-3.5 font-bold text-navy">${st.full_name}</td>
-          <td class="p-3.5 text-xs">${st.email}<br><span class="text-navy/60">${st.phone || ''}</span></td>
           <td class="p-3.5 font-medium text-xs">${cr.title}</td>
           <td class="p-3.5">${sessionBtns}</td>
           <td class="p-3.5 font-bold">${en.attendance_rate}%</td>
